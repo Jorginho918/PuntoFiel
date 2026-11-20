@@ -19,6 +19,27 @@ export class DatosClienteInvalidosError extends ErrorDeDominio {
   }
 }
 
+/** Antitrampa: se intentó sellar fuera del horario de atención. */
+export class FueraDeHorarioError extends ErrorDeDominio {
+  constructor() {
+    super("Solo se puede sellar en el horario de atención");
+  }
+}
+
+/** Antitrampa: se alcanzó el máximo de sellos del día. */
+export class LimiteDiarioError extends ErrorDeDominio {
+  constructor(maximo: number) {
+    super(`Ya se alcanzó el máximo de ${maximo} sellos por día`);
+  }
+}
+
+/** Antitrampa: el último sello fue hace muy poco. */
+export class SelloDemasiadoProntoError extends ErrorDeDominio {
+  constructor(minutos: number) {
+    super(`Debe esperar ${minutos} minutos entre sellos`);
+  }
+}
+
 /** Se lanza al intentar canjear sin tener un premio disponible. */
 export class PremioNoDisponibleError extends ErrorDeDominio {
   constructor() {
