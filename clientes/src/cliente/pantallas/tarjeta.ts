@@ -57,7 +57,8 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
 
   const llenos = Math.min(t.sellos, t.sellosParaPremio);
   const circulos = Array.from({ length: t.sellosParaPremio }, (_, i) =>
-    el("div", { class: i < llenos ? "sello lleno" : "sello" }, "☕"),
+    // Un ✓ (texto) toma el color del CSS; el emoji ☕ ignora el color y se ve mal sobre el café.
+    el("div", { class: i < llenos ? "sello lleno" : "sello" }, "✓"),
   );
 
   mostrar(

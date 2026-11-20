@@ -25,6 +25,8 @@ body {
 
 main { max-width: 30rem; margin: 0 auto; padding: 1rem; }
 
+/* Un nombre largo sin espacios no debe salirse de la tarjeta */
+h1, h2, h3, p, dd, li { overflow-wrap: anywhere; }
 h1, h2, h3 { line-height: 1.2; margin: 0 0 .5rem; }
 h1 { font-size: 1.6rem; color: var(--cafe-oscuro); }
 h2 { font-size: 1.2rem; }
@@ -78,7 +80,9 @@ button, .boton {
 button:hover:not(:disabled) { background: var(--cafe-oscuro); }
 button:disabled { opacity: .55; cursor: wait; }
 button.secundario { background: transparent; color: var(--cafe); border: 2px solid var(--cafe); }
+button.secundario:hover:not(:disabled) { background: var(--crema-oscuro); color: var(--cafe-oscuro); }
 button.enlace { background: none; color: var(--cafe); min-height: 2.5rem; text-decoration: underline; font-weight: 600; }
+button.enlace:hover:not(:disabled) { background: none; color: var(--cafe-oscuro); }
 
 .mensaje { min-height: 1.4rem; font-weight: 600; }
 .mensaje.error { color: var(--error); }
