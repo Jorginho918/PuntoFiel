@@ -9,6 +9,7 @@ Sistema de tarjetas de fidelización por sellos. Proyecto Final 1 de IS294 Arqui
 ## Documentación
 
 - [Definición del proyecto](docs/00-definicion.md)
+- [Antes y después (SOLID y patrones)](docs/01-antes-despues.md)
 - [Bitácora de uso de IA](docs/BITACORA_IA.md)
 - [Diagrama hexagonal (Mermaid)](docs/diagramas/fuente/01-hexagonal.mmd)
 
