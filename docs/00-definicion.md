@@ -1,6 +1,6 @@
 # 00 · Definición del proyecto PuntoFiel
 
-> **Versión:** 0.5 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 4: API, QR firmado y Supabase ajustados al código)
+> **Versión:** 0.6 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 5: webs del cliente y de la caja ajustadas al código)
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · Individual · TypeScript
 
 > **Resumen para el dueño**
@@ -91,16 +91,16 @@ Tres flujos cubren todo el sistema; los tres pasan siempre por la API, nunca del
 
 **3.1 Inscripción**
 
-1. El cliente escanea el QR fijo del mostrador y abre `/unirse`.
-2. Escribe nombre y teléfono y acepta la autorización de datos (Ley 1581).
+1. El cliente escanea el QR fijo del mostrador y abre la web (`/`). Sin tarjeta guardada, la web muestra el formulario de inscripción.
+2. Escribe nombre y teléfono (y, opcional, su cumpleaños) y acepta la autorización de datos (Ley 1581).
 3. `POST /clientes` → caso de uso `InscribirCliente` crea Cliente + Tarjeta (estado Activa, 0 sellos, token opaco).
 4. `FabricaTarjetaDigital` elige la tarjeta según el dispositivo: botón "Agregar a Google Wallet" (Android) o PWA instalable (iPhone).
-5. El navegador guarda la sesión del cliente para los siguientes sellos.
+5. La web guarda el `token` en el navegador y lo deja en el fragmento de la dirección (`/#t=<token>`). El fragmento nunca viaja al servidor y sobrevive a la instalación como app en iPhone, que usa un almacenamiento separado de Safari. Quien ya tiene tarjeta y abre otro navegador la recupera pegando ese enlace.
 
 **3.2 Sumar un sello (QR dinámico)**
 
-1. La tablet de la caja pide `GET /caja/qr` cada 30 s y muestra un QR con código firmado, vencimiento y número único.
-2. El cliente lo escanea y abre `/s?c=...&f=...` con su sesión.
+1. La tablet de la caja (`/caja/`, con la clave `X-Clave-Caja`) pide `GET /caja/qr` un poco antes de que venza el código anterior (cada 30 s) y dibuja un QR con una dirección que lleva el código firmado, con vencimiento y número único. Si la hora de la tablet no coincide con la del servidor, lo avisa y asume 30 s de vigencia.
+2. El cliente lo escanea con la cámara normal de su celular y se abre `/?c=<codigo>`. La web lee el `token` guardado, llama a la API y muestra el resultado; después quita `c` de la dirección para que recargar no reenvíe un código ya usado. Si el cliente escanea sin tener tarjeta, se registra y el sello se aplica solo si el QR sigue vigente.
 3. `POST /sellos {token, codigo}` → `QRDinamicoFirmado` **verifica** firma y vencimiento sin gastar el código. El código solo se **consume** (uso único) cuando el sello ya es válido: una tarjeta bloqueada o un rechazo antitrampa no queman el QR.
 4. `SellarTarjeta` busca la tarjeta y le pide al estado actual que selle; la regla vigente (Strategy) dice cuántos sellos suma.
 5. Se guarda la tarjeta y se publica el evento `SelloAgregado`.
@@ -109,7 +109,7 @@ Tres flujos cubren todo el sistema; los tres pasan siempre por la API, nunca del
 
 **3.3 Canjear el premio**
 
-1. El cliente muestra su tarjeta; el cajero busca o escanea su código.
+1. El cliente muestra el QR de su `token` (en su tarjeta); el cajero lo escanea con la cámara de la tablet (`jsQR`) o pega el código o el enlace, ve el nombre, los sellos y el premio (`GET /tarjetas/:token`) y pulsa "Entregar premio". El botón siempre está activo: la regla vive solo en el servidor y, si no hay premio, el mensaje explica el motivo.
 2. `POST /canjes` → `CanjearPremio` pide al estado que canjee: solo Premio disponible lo permite.
 3. Se descuentan 10 sellos, se registra el canje y la tarjeta vuelve a Activa.
 4. Evento `PremioCanjeado` → mismos observadores.
@@ -216,7 +216,7 @@ Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; 
 | Método y ruta | Quién lo usa | Caso de uso |
 | --- | --- | --- |
 | `POST /clientes` | Cliente | InscribirCliente |
-| `GET /tarjetas/:token` | Cliente | ConsultarTarjeta |
+| `GET /tarjetas/:token` | Cliente y cajero (devuelve sellos, estado, historial, `nombreCliente` y `recompensa`) | ConsultarTarjeta |
 | `GET /tarjetas/:token/wallet` | Cliente | Enlace firmado "Agregar a Google Wallet" (día 7) |
 | `GET /caja/qr` | Tablet de la caja (clave `X-Clave-Caja`) | GenerarCodigoCaja |
 | `POST /sellos` | Cliente (tras escanear) | SellarTarjeta |
@@ -237,7 +237,7 @@ Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; 
 | --- | --- | --- |
 | API | Node.js + Express + TypeScript | Render (plan gratis) |
 | Base de datos | PostgreSQL | Supabase (plan gratis) |
-| Tarjeta del cliente, web del cajero, panel | HTML + TypeScript (o React), PWA con service worker | Cloudflare Pages |
+| Tarjeta del cliente (`/`), web de la caja (`/caja/`) y, el día 6, el panel | Vite + TypeScript **sin framework**, PWA con manifiesto y service worker; `qrcode` dibuja los QR y `jsqr` los lee con la cámara | Cloudflare Pages |
 | Google Wallet | Google Wallet API en modo demo | Consola de Google Pay & Wallet |
 | Notificaciones | Web Push (VAPID) | Navegador del cliente |
 | Pruebas | Vitest, con adaptadores en memoria | Local y GitHub Actions |

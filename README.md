@@ -19,7 +19,7 @@ Requiere Node 22 o superior. Desde `servidor/`:
 
 ```powershell
 npm install
-npm test            # 241+ pruebas, todo en memoria
+npm test            # 244 pruebas, todo en memoria
 npm run build       # compila y empaqueta a dist/main.js
 ```
 
@@ -31,12 +31,25 @@ npm run dev
 
 Con `PERSISTENCIA=memoria` (por defecto) no necesita base de datos; los datos se pierden al reiniciar. Para usar Supabase: crea un proyecto, pega `servidor/db/schema.sql` en su editor SQL, pon `PERSISTENCIA=supabase`, `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en el `.env`, y verifica los repositorios con `npm run test:supabase`.
 
+### Las webs (cliente y caja)
+
+Desde `clientes/` (otro paquete, con su propio `npm install`):
+
+```powershell
+npm install
+npm test            # lógica de las webs (cliente de la API, mensajes, token, renovación del QR)
+npm run dev         # http://localhost:5173  (tarjeta del cliente)  y  /caja/  (la tablet)
+npm run build       # genera dist/ para Cloudflare Pages
+```
+
+Copia `clientes/.env.example` a `clientes/.env` si la API no está en `http://localhost:3000`. En el `.env` del servidor, `ORIGENES_PERMITIDOS` debe incluir la dirección de la web (por defecto `http://localhost:5173`). La clave de la caja se escribe en la pantalla de entrada; nunca va en el código ni en variables `VITE_`.
+
 ## API
 
 | Método y ruta | Quién | Clave |
 | --- | --- | --- |
 | `POST /clientes` | Cliente nuevo | — |
-| `GET /tarjetas/:token` | Cliente | token en la ruta |
+| `GET /tarjetas/:token` | Cliente y cajero | token en la ruta |
 | `GET /caja/qr` | Tablet de la caja | `X-Clave-Caja` |
 | `POST /sellos` `{token, codigo}` | Cliente tras escanear | token en el cuerpo |
 | `POST /canjes` `{token}` | Cajero | `X-Clave-Caja` |

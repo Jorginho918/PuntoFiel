@@ -97,11 +97,30 @@
 - **Corrección manual (a completar por Jorge):** _pendiente: anotar aquí qué cambié yo tras revisar los puntos 5, 6 y 7, y mis resultados al correr `npm run test:supabase` con mi proyecto de Supabase._
 - **Justificación:** los controladores solo leen la forma de la petición, llaman un puerto de entrada y responden; el negocio sigue en el dominio. Cambiar de memoria a Supabase o de Express a otro servidor toca solo `adaptadores/` y `main.ts` (DIP), y las pruebas de contrato demuestran que los adaptadores son intercambiables (Liskov).
 
+### 008 · 2026-11-19 · Claude Code · Día 5: webs del cliente (PWA) y de la caja
+
+- **Prompt:** "Sí a las 5 propuestas, adelante con el plan" (Vite + TypeScript sin framework; `jsqr` con respaldo manual; token en el fragmento `#t=`; `nombreCliente` y `recompensa` en la consulta; colores café y crema, PuntoFiel como nombre).
+- **Qué propuso la IA:** 7 pasos con pruebas primero y un commit por paso: dependencias aprobadas, enlace PWA con token en el fragmento, `ConsultarTarjeta` ampliada, esqueleto de `clientes/` con lógica pura probada, web del cliente, web de la caja y verificación en el navegador. Resultado: 244 pruebas del servidor y 58 de las webs en verde, y un recorrido real en el navegador integrado.
+- **Problemas detectados al auditar el código de la IA (hechos verificables):**
+  1. **Dependencia que la IA olvidó listar:** el plan decía "pruebas con Vitest" pero la lista de paquetes aprobada no lo incluía. Se detuvo el trabajo y se preguntó antes de instalarlo (`CLAUDE.md` exige aprobar dependencias nuevas). Para `qrcode` no se instaló `@types/qrcode`: se escribió una declaración local mínima.
+  2. **Defecto de la IA en `tarjeta.ts`, encontrado al releer:** cada vez que se volvía a mostrar la tarjeta (por ejemplo al pulsar "Reintentar") se registraba otro intervalo y otro escuchador de `visibilitychange`, y el escuchador no comprobaba que la pantalla siguiera activa. Se corrigió con un único refresco que se detiene solo.
+  3. **Defectos visuales encontrados solo al probar en el navegador:** un nombre largo sin espacios se salía de la tarjeta; el botón secundario quedaba con texto café sobre fondo café al pasar el mouse; y el emoji ☕ ignora el color del CSS y se veía violeta sobre café (se cambió por ✓). Ninguna prueba automática lo habría detectado.
+  4. **Decisión para no duplicar la regla de negocio:** el botón "Entregar premio" siempre está activo; el servidor rechaza con un 409 y la caja muestra el motivo. Los avisos de "premio disponible" y "bloqueada" los muestra el CSS según `data-estado`, no un `if` en el código.
+  5. **Falla probable si no se previene:** si el reloj de la tablet no coincide con el del servidor, el QR parecería vencido y se pediría uno nuevo cada segundo. Se agregó `vencimientoLocal` (función pura con pruebas) que lo detecta, avisa y asume 30 s.
+  6. **Desvíos de la definición:** el QR de la caja abre `/?c=<codigo>` y no `/s?c=…&f=…` (una sola página en la raíz evita reglas de reescritura en Cloudflare Pages); el enlace de la tarjeta es `/#t=<token>` y no `/tarjeta?t=…`.
+- **Lo que NO se pudo verificar (dicho con franqueza):** (a) la **cámara**, porque el entorno no tiene una real: ni la lectura del QR del cliente por la tablet ni el escaneo con el celular; (b) el **service worker**: el navegador integrado no logra registrar ninguno (ni con registro manual) y no se probó el uso sin internet; solo se comprobó que `sw.js` y el manifiesto son válidos, que se sirven con 200 y que los íconos cargan; (c) la **instalación en iPhone** y el supuesto de que el token en el fragmento sobrevive a "Agregar a inicio"; (d) Supabase, que sigue sin credenciales.
+- **Seguridad revisada en el navegador:** un nombre con `<img src=x onerror=…>` se muestra como texto y no se ejecuta (0 imágenes creadas, variable de prueba sin definir); el token queda en el fragmento y la consulta de la dirección vacía; un token inexistente da 404 sin repetirlo; la clave de la caja vive solo en `sessionStorage`; las pantallas usan `textContent` y nunca `innerHTML`.
+- **Corrección manual (a completar por Jorge):** _pendiente: anotar aquí qué cambié yo tras revisar los puntos 2, 3 y 6, y mis resultados probando en un celular y una tablet reales (cámara, instalación como app y sin internet)._
+- **Justificación:** las pantallas son una capa fina: la lógica que decide (qué mensaje mostrar, cuándo renovar el QR, de dónde leer el token) está en módulos puros con pruebas, y la regla de negocio sigue en un solo lugar, el servidor. Las webs solo conocen la API por HTTP, así que se pueden reemplazar sin tocar el hexágono.
+
 ## Errores a vigilar en el código que genere la IA
 
 - Un adaptador que usa `Date.now()` o `new Date()` en vez del puerto `Reloj` (las pruebas dependen de la fecha real).
 - Un caso de uso que gasta un código de uso único antes de validar todo lo demás.
 - Un controlador que decide por tipo de error con `if` en vez de la tabla de `manejadorDeErrores.ts`.
+- Pantallas web que asignan texto de usuario con `innerHTML` (XSS): debe usarse siempre `textContent`.
+- Una pantalla web que repite una regla del servidor (por ejemplo, habilitar el botón de canje según el estado de la tarjeta).
+- Intervalos o escuchadores de eventos que se vuelven a registrar en cada pantalla sin detener el anterior.
 
 - Un estado o entidad que crea la `ReglaSellos` en vez de recibirla.
 
