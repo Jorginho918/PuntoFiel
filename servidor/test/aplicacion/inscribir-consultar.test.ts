@@ -12,10 +12,14 @@ import { InscribirCliente } from "../../src/aplicacion/InscribirCliente";
 import { SelectorDeFabrica } from "../../src/aplicacion/SelectorDeFabrica";
 import {
   AutorizacionRequeridaError,
+  ClienteNoEncontradoError,
   DatosClienteInvalidosError,
   TarjetaNoEncontradaError,
 } from "../../src/dominio/errores";
+import { EstadoActiva } from "../../src/dominio/EstadoActiva";
 import { MovimientoSello } from "../../src/dominio/MovimientoSello";
+import { ProductoGratis } from "../../src/dominio/ProductoGratis";
+import { Tarjeta } from "../../src/dominio/Tarjeta";
 import { ANDROID, IPHONE } from "../adaptadores/dispositivos";
 import { ClienteGoogleWalletFalso } from "../adaptadores/google-falso";
 import { GeneradorSecuencial } from "./dobles";
@@ -40,7 +44,12 @@ function armar() {
     reloj: new RelojFijo(AHORA),
     generador: new GeneradorSecuencial(),
   });
-  const consultar = new ConsultarTarjeta({ tarjetas, movimientos });
+  const consultar = new ConsultarTarjeta({
+    tarjetas,
+    movimientos,
+    clientes,
+    recompensa: new ProductoGratis("Café"),
+  });
   return { clientes, tarjetas, movimientos, digitales, google, inscribir, consultar };
 }
 
@@ -134,11 +143,19 @@ describe("ConsultarTarjeta", () => {
     expect(r).toEqual({
       tarjetaId,
       clienteId,
+      nombreCliente: "Ana",
+      recompensa: "Café gratis",
       sellos: 0,
       estado: "activa",
       sellosParaPremio: 10,
       historial: [{ cantidad: 1, fecha: AHORA, origen: "qr_dinamico" }],
     });
+  });
+
+  it("lanza ClienteNoEncontradoError si la tarjeta apunta a un cliente que no existe", async () => {
+    const { consultar, tarjetas } = armar();
+    await tarjetas.guardar(new Tarjeta("t-huerfana", "c-fantasma", "tok-huerfano", 0, new EstadoActiva()));
+    await expect(consultar.ejecutar({ token: "tok-huerfano" })).rejects.toThrow(ClienteNoEncontradoError);
   });
 
   it("lanza TarjetaNoEncontradaError si no existe", async () => {

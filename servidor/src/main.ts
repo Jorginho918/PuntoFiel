@@ -122,6 +122,9 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
   publicador.suscribir(PremioCanjeado, actualizador);
   publicador.suscribir(TarjetaBloqueada, actualizador);
 
+  // El mismo premio se muestra al consultar y se entrega al canjear.
+  const recompensa = new ProductoGratis(env.RECOMPENSA ?? "Café");
+
   const app = crearApp(
     {
       inscribir: new InscribirCliente({
@@ -132,7 +135,12 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
         reloj,
         generador,
       }),
-      consultar: new ConsultarTarjeta({ tarjetas: persistencia.tarjetas, movimientos: persistencia.movimientos }),
+      consultar: new ConsultarTarjeta({
+        tarjetas: persistencia.tarjetas,
+        movimientos: persistencia.movimientos,
+        clientes: persistencia.clientes,
+        recompensa,
+      }),
       generarCodigo: new GenerarCodigoCaja({ generador: qr }),
       sellar: new SellarTarjeta({
         lector: qr,
@@ -156,7 +164,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
       canjear: new CanjearPremio({
         tarjetas: persistencia.tarjetas,
         canjes: persistencia.canjes,
-        recompensa: new ProductoGratis(env.RECOMPENSA ?? "Café"),
+        recompensa,
         reloj,
         publicador,
         generador,

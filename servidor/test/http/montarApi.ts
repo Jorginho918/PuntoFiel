@@ -49,7 +49,7 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
 
   const casos: CasosDeUso = {
     inscribir: new InscribirCliente({ clientes, tarjetas, digitales, fabricas, reloj, generador }),
-    consultar: new ConsultarTarjeta({ tarjetas, movimientos }),
+    consultar: new ConsultarTarjeta({ tarjetas, movimientos, clientes, recompensa: new ProductoGratis("Café") }),
     generarCodigo: new GenerarCodigoCaja({ generador: qr }),
     sellar: new SellarTarjeta({
       lector: qr,

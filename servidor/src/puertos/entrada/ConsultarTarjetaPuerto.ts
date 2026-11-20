@@ -14,6 +14,9 @@ export interface MovimientoConsultado {
 export interface ConsultarTarjetaSalida {
   readonly tarjetaId: string;
   readonly clienteId: string;
+  readonly nombreCliente: string;
+  /** Descripción del premio al completar la tarjeta (ej. "Café gratis"). */
+  readonly recompensa: string;
   readonly sellos: number;
   readonly estado: string;
   readonly sellosParaPremio: number;

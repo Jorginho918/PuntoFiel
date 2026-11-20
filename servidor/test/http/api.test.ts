@@ -111,7 +111,13 @@ describe("POST /sellos", () => {
 
     const tarjeta = await api.llamar("GET", `/tarjetas/${token}`);
     expect(tarjeta.estado).toBe(200);
-    expect(tarjeta.cuerpo).toMatchObject({ sellos: 1, estado: "activa", sellosParaPremio: 10 });
+    expect(tarjeta.cuerpo).toMatchObject({
+      sellos: 1,
+      estado: "activa",
+      sellosParaPremio: 10,
+      nombreCliente: "Ana",
+      recompensa: "Café gratis",
+    });
     expect(tarjeta.cuerpo.historial).toHaveLength(1);
   });
 
