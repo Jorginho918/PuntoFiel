@@ -11,7 +11,8 @@ export class TarjetaPWA extends TarjetaDigital {
   }
 
   async emitir(tarjeta: Tarjeta, _cliente: Cliente): Promise<EmisionTarjetaDigital> {
-    return { tipo: this.tipo, enlace: `${this.urlBase}/tarjeta?t=${encodeURIComponent(tarjeta.token)}` };
+    // El token va en el fragmento (#): no viaja al servidor, a los logs ni al Referer.
+    return { tipo: this.tipo, enlace: `${this.urlBase}/#t=${encodeURIComponent(tarjeta.token)}` };
   }
 
   /** La PWA siempre lee su estado de la API, así que no hay nada que empujar. */

@@ -28,6 +28,20 @@ describe("Fábricas de tarjeta digital (Factory Method)", () => {
   });
 });
 
+describe("TarjetaPWA: el enlace", () => {
+  it("lleva el token en el fragmento (#t=), que nunca viaja al servidor", async () => {
+    const { enlace } = await new TarjetaPWA(URL_BASE).emitir(tarjeta, cliente);
+    expect(enlace).toBe(`${URL_BASE}/#t=tok-1`);
+    expect(enlace).not.toContain("?");
+  });
+
+  it("codifica los caracteres especiales del token", async () => {
+    const raro = Tarjeta.nueva("t9", "c1", "a b&c");
+    const { enlace } = await new TarjetaPWA(URL_BASE).emitir(raro, cliente);
+    expect(enlace).toBe(`${URL_BASE}/#t=a%20b%26c`);
+  });
+});
+
 describe("TarjetaDigital: cualquier subclase se usa igual (Liskov)", () => {
   const casos: [string, TarjetaDigital, string][] = [
     ["TarjetaPWA", new TarjetaPWA(URL_BASE), "pwa"],
