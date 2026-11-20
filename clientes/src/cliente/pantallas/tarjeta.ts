@@ -1,0 +1,139 @@
+import { ErrorDeApi, type RespuestaTarjeta } from "../../compartido/api";
+import { el, mostrar } from "../../compartido/dom";
+import { mensajeDeError } from "../../compartido/mensajes";
+import { dibujarQR } from "../../compartido/qr";
+import { olvidarToken } from "../../compartido/token";
+import type { Contexto } from "../contexto";
+import { encabezado } from "./encabezado";
+
+const ACTUALIZAR_CADA_MS = 15_000;
+
+/** Texto de cada estado. Es una tabla: un estado nuevo es una fila nueva. */
+const ETIQUETA_DEL_ESTADO: Readonly<Record<string, string>> = {
+  activa: "Activa",
+  premio_disponible: "¡Premio disponible!",
+  bloqueada: "Bloqueada",
+};
+
+const formatoFecha = new Intl.DateTimeFormat("es-CO", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "America/Bogota",
+});
+
+/** La tarjeta del cliente: sellos, estado, QR para canjear e historial. Se actualiza sola. */
+export function pantallaTarjeta(c: Contexto, token: string): void {
+  mostrar(c.raiz, encabezado(), el("p", { class: "suave", role: "status", "data-pantalla": "tarjeta" }, "Cargando tu tarjeta…"));
+  void cargar(c, token);
+  programarActualizacion(c, token);
+}
+
+async function cargar(c: Contexto, token: string): Promise<void> {
+  try {
+    dibujar(c, token, await c.api.consultar(token));
+  } catch (error) {
+    dibujarError(c, token, error);
+  }
+}
+
+/** Detiene el refresco de la pantalla anterior para que nunca haya dos a la vez. */
+let detenerRefrescoAnterior: (() => void) | undefined;
+
+/** Refresca cada 15 s y al volver a la pestaña; se detiene solo cuando la tarjeta deja de verse. */
+function programarActualizacion(c: Contexto, token: string): void {
+  detenerRefrescoAnterior?.();
+
+  const tarjetaALaVista = () => c.raiz.querySelector("[data-pantalla='tarjeta']") !== null;
+  const refrescar = () => {
+    if (!tarjetaALaVista()) return detener();
+    if (document.visibilityState === "visible") void cargar(c, token);
+  };
+  const cada = window.setInterval(refrescar, ACTUALIZAR_CADA_MS);
+  const detener = () => {
+    window.clearInterval(cada);
+    document.removeEventListener("visibilitychange", refrescar);
+  };
+  document.addEventListener("visibilitychange", refrescar);
+  detenerRefrescoAnterior = detener;
+}
+
+function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
+  const lienzo = el("canvas", { width: "260", height: "260", role: "img", "aria-label": "Tu código QR para canjear" });
+  void dibujarQR(lienzo, token);
+
+  const llenos = Math.min(t.sellos, t.sellosParaPremio);
+  const circulos = Array.from({ length: t.sellosParaPremio }, (_, i) =>
+    el("div", { class: i < llenos ? "sello lleno" : "sello" }, "☕"),
+  );
+
+  mostrar(
+    c.raiz,
+    encabezado(),
+    el(
+      "div",
+      { "data-pantalla": "tarjeta", "data-estado": t.estado },
+      el(
+        "section",
+        { class: "tarjeta" },
+        el("h1", {}, `Hola, ${t.nombreCliente}`),
+        el("p", {}, el("span", { class: "estado" }, ETIQUETA_DEL_ESTADO[t.estado] ?? t.estado)),
+        el("div", { class: "aviso-premio" }, `¡Completaste tu tarjeta! Muestra tu código al cajero y recibe: ${t.recompensa}.`),
+        el("div", { class: "aviso-bloqueada" }, "Tu tarjeta está bloqueada. Habla con el negocio."),
+        el("div", { class: "sellos", role: "img", "aria-label": `${llenos} de ${t.sellosParaPremio} sellos` }, ...circulos),
+        el("p", { class: "contador" }, `${t.sellos} de ${t.sellosParaPremio} sellos`),
+        el("p", { class: "suave" }, `Al completar tu tarjeta recibes: ${t.recompensa}.`),
+      ),
+      el(
+        "section",
+        { class: "tarjeta qr" },
+        el("h2", {}, "Tu código"),
+        lienzo,
+        el("p", { class: "suave" }, "Para sumar un sello, escanea el QR de la caja con la cámara. Para canjear tu premio, muestra este código."),
+      ),
+      el(
+        "section",
+        { class: "tarjeta" },
+        el("h2", {}, "Tus sellos"),
+        t.historial.length === 0
+          ? el("p", { class: "suave" }, "Todavía no tienes sellos. ¡Escanea el QR de la caja en tu próxima visita!")
+          : el(
+              "ul",
+              { class: "historial" },
+              ...[...t.historial].reverse().slice(0, 10).map((m) =>
+                el("li", {}, el("span", {}, `+${m.cantidad} ${m.cantidad === 1 ? "sello" : "sellos"}`), el("span", { class: "suave" }, formatoFecha.format(new Date(m.fecha)))),
+              ),
+            ),
+      ),
+      el(
+        "section",
+        { class: "tarjeta" },
+        el("h2", {}, "Úsala como app"),
+        el("p", { class: "suave" }, "iPhone: toca Compartir y luego «Agregar a inicio». Android: abre el menú ⋮ y toca «Instalar app»."),
+      ),
+    ),
+  );
+}
+
+function dibujarError(c: Contexto, token: string, error: unknown): void {
+  const perdida = error instanceof ErrorDeApi && error.tipo === "TarjetaNoEncontradaError";
+  if (perdida) olvidarToken(c.almacen);
+
+  mostrar(
+    c.raiz,
+    encabezado(),
+    el(
+      "section",
+      // Mientras el error se pueda reintentar, el refresco automático sigue vivo y la pantalla se recupera sola.
+      { class: "tarjeta resultado error", "data-pantalla": perdida ? undefined : "tarjeta" },
+      el("div", { class: "icono", "aria-hidden": "true" }, "⚠"),
+      el("p", { role: "alert" }, mensajeDeError(error)),
+      el(
+        "div",
+        { class: "acciones" },
+        perdida
+          ? el("button", { type: "button", onClick: () => { history.replaceState(null, "", location.pathname + location.search); c.arrancar(); } }, "Crear una tarjeta nueva")
+          : el("button", { type: "button", onClick: () => pantallaTarjeta(c, token) }, "Reintentar"),
+      ),
+    ),
+  );
+}
