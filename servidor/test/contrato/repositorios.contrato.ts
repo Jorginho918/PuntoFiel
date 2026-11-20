@@ -1,20 +1,31 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
+import { Canje } from "../../src/dominio/Canje";
 import { Cliente } from "../../src/dominio/Cliente";
 import { ConflictoDeConcurrenciaError } from "../../src/dominio/errores";
 import { EstadoActiva } from "../../src/dominio/EstadoActiva";
+import { MovimientoSello } from "../../src/dominio/MovimientoSello";
 import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { Tarjeta } from "../../src/dominio/Tarjeta";
+import type { RepositorioCanjes } from "../../src/puertos/salida/RepositorioCanjes";
 import type { RepositorioClientes } from "../../src/puertos/salida/RepositorioClientes";
+import type { RepositorioCodigosUsados } from "../../src/puertos/salida/RepositorioCodigosUsados";
+import type { RepositorioMovimientos } from "../../src/puertos/salida/RepositorioMovimientos";
 import type { RepositorioTarjetas } from "../../src/puertos/salida/RepositorioTarjetas";
+import type { RepositorioTarjetasDigitales } from "../../src/puertos/salida/RepositorioTarjetasDigitales";
 
 export interface Repositorios {
   readonly tarjetas: RepositorioTarjetas;
   readonly clientes: RepositorioClientes;
+  readonly movimientos: RepositorioMovimientos;
+  readonly canjes: RepositorioCanjes;
+  readonly digitales: RepositorioTarjetasDigitales;
+  readonly usados: RepositorioCodigosUsados;
 }
 
 const normal = new SelloNormal();
 const FECHA = new Date("2026-11-25T15:00:00Z");
+const enMinutos = (m: number) => new Date(FECHA.getTime() + m * 60_000);
 
 async function nuevaTarjeta(r: Repositorios) {
   const sufijo = randomUUID();
@@ -42,6 +53,12 @@ export function contratoRepositorios(nombre: string, crear: () => Promise<Reposi
         const leido = await r.clientes.buscarPorId(cliente.id);
         expect(leido).toMatchObject({ id: cliente.id, nombre: "Ana", telefono: "300", fechaNacimiento: "1990-11-25" });
         expect(leido?.fechaAutorizacion.getTime()).toBe(FECHA.getTime());
+      });
+
+      it("un cliente sin fecha de nacimiento se recupera sin ella", async () => {
+        const id = `c-${randomUUID()}`;
+        await r.clientes.guardar(new Cliente(id, "Luis", "301", FECHA));
+        expect((await r.clientes.buscarPorId(id))?.fechaNacimiento).toBeUndefined();
       });
 
       it("devuelve null si no existe", async () => {
@@ -119,6 +136,61 @@ export function contratoRepositorios(nombre: string, crear: () => Promise<Reposi
         const { tarjeta } = await nuevaTarjeta(r);
         await r.tarjetas.guardar(new Tarjeta(tarjeta.id, tarjeta.clienteId, tarjeta.token, 9, new EstadoActiva()));
         expect((await r.tarjetas.buscarPorId(tarjeta.id))?.sellos).toBe(9);
+      });
+    });
+
+    describe("movimientos", () => {
+      it("lista solo los de la tarjeta pedida, del más antiguo al más reciente", async () => {
+        const a = await nuevaTarjeta(r);
+        const b = await nuevaTarjeta(r);
+        await r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, a.tarjeta.id, 1, enMinutos(0), "qr_dinamico"));
+        await r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, b.tarjeta.id, 1, enMinutos(5), "qr_dinamico"));
+        await r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, a.tarjeta.id, 2, enMinutos(20), "qr_dinamico"));
+
+        const de1 = await r.movimientos.listarPorTarjeta(a.tarjeta.id);
+        expect(de1.map((m) => m.cantidad)).toEqual([1, 2]);
+        expect(de1[0]).toMatchObject({ tarjetaId: a.tarjeta.id, origen: "qr_dinamico" });
+        expect(de1[1]?.fecha.getTime()).toBe(enMinutos(20).getTime());
+      });
+
+      it("una tarjeta sin movimientos devuelve una lista vacía", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        expect(await r.movimientos.listarPorTarjeta(tarjeta.id)).toEqual([]);
+      });
+    });
+
+    describe("canjes", () => {
+      it("guarda un canje", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        await expect(r.canjes.guardar(new Canje(`k-${randomUUID()}`, tarjeta.id, "Café gratis", FECHA))).resolves.toBeUndefined();
+      });
+    });
+
+    describe("tarjetas digitales", () => {
+      it("recuerda el tipo, lo puede cambiar y devuelve null si no hay", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        expect(await r.digitales.buscarTipo(tarjeta.id)).toBeNull();
+        await r.digitales.guardar(tarjeta.id, "pwa");
+        expect(await r.digitales.buscarTipo(tarjeta.id)).toBe("pwa");
+        await r.digitales.guardar(tarjeta.id, "google_wallet");
+        expect(await r.digitales.buscarTipo(tarjeta.id)).toBe("google_wallet");
+      });
+    });
+
+    describe("códigos usados", () => {
+      it("marcarUsado devuelve true la primera vez y false las siguientes", async () => {
+        const id = `codigo-${randomUUID()}`;
+        const vence = new Date(Date.now() + 60_000);
+        expect(await r.usados.marcarUsado(id, vence)).toBe(true);
+        expect(await r.usados.marcarUsado(id, vence)).toBe(false);
+        expect(await r.usados.marcarUsado(`otro-${randomUUID()}`, vence)).toBe(true);
+      });
+
+      it("de dos intentos simultáneos con el mismo código, solo uno gana", async () => {
+        const id = `codigo-${randomUUID()}`;
+        const vence = new Date(Date.now() + 60_000);
+        const resultados = await Promise.all([r.usados.marcarUsado(id, vence), r.usados.marcarUsado(id, vence)]);
+        expect(resultados.filter(Boolean)).toHaveLength(1);
       });
     });
   });
