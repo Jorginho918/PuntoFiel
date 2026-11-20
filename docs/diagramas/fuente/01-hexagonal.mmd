@@ -1,0 +1,41 @@
+%% PuntoFiel · Arquitectura hexagonal (puertos y adaptadores)
+%% Las flechas indican dependencia: todo apunta hacia el centro.
+flowchart LR
+    subgraph ENTRADA["Adaptadores de entrada (Express)"]
+        RC["Rutas del cliente"]
+        RJ["Rutas del cajero"]
+        RD["Rutas del dueño"]
+    end
+
+    subgraph HEX["Hexágono"]
+        direction TB
+        subgraph APP["Aplicación (casos de uso)"]
+            UC["InscribirCliente · SellarTarjeta<br/>CanjearPremio · ConsultarTarjeta"]
+        end
+        subgraph DOM["Dominio"]
+            D1["Tarjeta + EstadoTarjeta (State)"]
+            D2["ReglaSellos (Strategy)"]
+            D3["Eventos de dominio (Observer)"]
+            D4["Cliente · Recompensa"]
+        end
+        PUE["Puertos (interfaces)<br/>RepositorioTarjetas · LectorCodigo<br/>TarjetaDigital · PublicadorEventos · Reloj"]
+        APP --> DOM
+        APP --> PUE
+    end
+
+    subgraph SALIDA["Adaptadores de salida"]
+        SB["Supabase (Postgres)"]
+        GW["Google Wallet (Adapter)"]
+        PU["Notificación push"]
+        QR["Lector QR dinámico"]
+        NF["Lector NFC (opcional)"]
+    end
+
+    RC --> APP
+    RJ --> APP
+    RD --> APP
+    SB -.implementa.-> PUE
+    GW -.implementa.-> PUE
+    PU -.implementa.-> PUE
+    QR -.implementa.-> PUE
+    NF -.implementa.-> PUE
