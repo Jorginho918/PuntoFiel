@@ -8,7 +8,7 @@
 
 ## 1. Qué es el "antes"
 
-[`antes/SistemaPuntos.ts`](../antes/SistemaPuntos.ts) tiene 126 líneas y dos métodos (`procesarSello` y `canjear`) con **13 condiciones** `if` / `else if` / `switch`. Compila en modo estricto, pero no forma parte del servidor ni tiene pruebas: no se debe refactorizar. Cada bloque problemático lleva el comentario `VIOLA` con el principio roto.
+[`antes/SistemaPuntos.ts`](../antes/SistemaPuntos.ts) tiene 126 líneas y dos métodos (`procesarSello` y `canjear`) con **12 condiciones** (11 `if` / `else if` y 1 `switch`). Compila en modo estricto, pero no forma parte del servidor ni tiene pruebas: no se debe refactorizar. Cada bloque problemático lleva el comentario `VIOLA` con el principio roto.
 
 El "después" vive en `servidor/src/`: en `dominio/` y `aplicacion/` no hay **ningún** `if` ni `switch` que decida por tipo de estado, promoción, dispositivo o recompensa. Los únicos `if` que quedan son comprobaciones de `null`, validaciones de datos y umbrales numéricos (por ejemplo, `>= 10` sellos).
 

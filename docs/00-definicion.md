@@ -1,6 +1,6 @@
 # 00 · Definición del proyecto PuntoFiel
 
-> **Versión:** 0.3 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 2: puertos y reglas ajustados al código)
+> **Versión:** 0.4 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 3: Observer, Factory Method y Adapter ajustados al código)
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · Individual · TypeScript
 
 > **Resumen para el dueño**
@@ -156,7 +156,7 @@ Se usan cuatro patrones principales más Adapter; cada uno resuelve un problema 
 | --- | --- | --- | --- |
 | **State** | `Tarjeta` + `EstadoTarjeta` (Activa, PremioDisponible, Bloqueada) | Lo que se puede hacer con la tarjeta depende de su estado | `if (estado == 'bloqueada') ... else if (sellos >= 10) ...` en cada caso de uso |
 | **Strategy** | `ReglaSellos` (Normal, Doble, Cumpleaños) elegida por un `SelectorDeRegla` | El dueño cambia promociones sin tocar el código de sellar | Un `switch (promocion)` que crece con cada promo nueva |
-| **Observer** | `PublicadorEventos` + suscriptores (`ActualizadorWallet`, `NotificadorPush`, `ActualizadorPanel`) | Al sumar un sello reaccionan varios sistemas sin que `SellarTarjeta` los conozca | `SellarTarjeta` llamando a Google, push y panel: acoplado y sin SRP |
+| **Observer** | `PublicadorEventos` + suscriptores (`ActualizadorTarjetaDigital`, antes `ActualizadorWallet`; `ActualizadorPanel`; `NotificadorPush` queda para el día 8) | Al sumar un sello reaccionan varios sistemas sin que `SellarTarjeta` los conozca | `SellarTarjeta` llamando a Google, push y panel: acoplado y sin SRP |
 | **Factory Method** | `FabricaTarjetaDigital` crea `TarjetaGoogleWallet`, `TarjetaPWA` o `TarjetaAppleWallet` | Elegir la tarjeta correcta según el dispositivo en un solo lugar | `if (android) ... else if (iphone) ...` repetido en inscripción y actualización |
 | **Adapter** (bonus) | `GoogleWalletAdapter` envuelve la API REST de Google | La API externa tiene su propio formato (JWT, `loyaltyObject`) que no debe entrar al dominio | El dominio lleno de JSON de Google |
 
@@ -197,7 +197,10 @@ El repositorio incluye `antes/SistemaPuntos.ts`: una sola clase que recibe la pe
 | `LectorCodigo` | `LectorQRDinamico` | `LectorQRCliente`, `LectorNFCSimple` (opcional) |
 | `GeneradorCodigoCaja` | `QRDinamicoFirmado` (HMAC + vencimiento 30 s) | — |
 | `TarjetaDigital` (creada por la fábrica) | `TarjetaGoogleWallet` + `GoogleWalletAdapter` | `TarjetaPWA`, `TarjetaAppleWallet` (ejemplo) |
-| `PublicadorEventos` | `PublicadorEnMemoria` | — |
+| `PublicadorEventos` | `PublicadorEnMemoria` (los observadores se suscriben por clase de evento; si uno falla, se registra y los demás siguen) | — |
+| `ObservadorDeEventos` | `ActualizadorPanel`, `ActualizadorTarjetaDigital` | — |
+| `RegistroErrores` | registro por consola (día 4) | doble de pruebas |
+| `RepositorioTarjetasDigitales` | `SupabaseRepositorioTarjetasDigitales` | `MemoriaRepositorioTarjetasDigitales` (recuerda el tipo de tarjeta digital de cada tarjeta) |
 | `Reloj` | `RelojSistema` | `RelojFijo` (pruebas de horario y vencimiento) |
 | `RepositorioMovimientos` | `SupabaseRepositorioMovimientos` | `MemoriaRepositorioMovimientos` (historial y antitrampa) |
 | `RepositorioCanjes` | `SupabaseRepositorioCanjes` | `MemoriaRepositorioCanjes` |
