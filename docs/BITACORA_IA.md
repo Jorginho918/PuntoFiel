@@ -1,6 +1,6 @@
 # Bitácora de uso de IA
 
-> **Versión:** 0.1 · **Fecha:** 2026-11-19 · **Estado:** En curso
+> **Versión:** 0.2 · **Fecha:** 2026-11-19 · **Estado:** En curso
 
 > **Resumen para el dueño**
 > Registro de cada vez que usé IA (Claude, Claude Code) en el proyecto: qué le pedí, qué propuso, qué problema encontré y cómo lo corregí yo. La rúbrica la califica con 20 puntos y exige demostrar auditoría y refactorización manual.
@@ -42,7 +42,18 @@
 - **Corrección:** API en Render (Node + Express); Workers queda como opción del producto real.
 - **Justificación:** como la arquitectura es hexagonal, cambiar de plataforma después solo afecta a los adaptadores.
 
+### 004 · 2026-11-19 · Claude Code · Plan del día 1 y patrón State de `Tarjeta`
+
+- **Prompt:** rol de arquitecto hexagonal + "lee `00-definicion.md` y `CLAUDE.md`, propón el plan del día 1 sin escribir código y hazme 3 a 5 preguntas antes de empezar".
+- **Qué propuso la IA:** un plan de 7 pasos (Git, esqueleto, carpetas, test de límites, estados, `Tarjeta`, bitácora) y 5 preguntas. En la pregunta 2 dejó abierto si el estado recibe la cantidad ya calculada o una `ReglaSellos`, sin decir quién crea la regla. Tampoco definió qué pasa con los sellos sobrantes al canjear ni cómo se bloquea una tarjeta.
+- **Problema detectado:** esos huecos dejaban decidir cosas de negocio por defecto dentro del dominio. Si el estado o la `Tarjeta` crean la regla, el dominio elige la promoción y se rompe la inversión de dependencias (D de SOLID). Sin `bloquear()` y `desbloquear()` no se podía probar `EstadoBloqueada`.
+- **Corrección manual:** respondí con condiciones. La regla se recibe como parámetro (`tarjeta.sellar(regla)`) y la elegirá el caso de uso `SellarTarjeta`. Los sellos sobrantes se conservan: con 10 o más pasa a `PremioDisponible`, y al canjear se descuentan 10 y vuelve a `Activa` solo si quedan menos de 10. `canjear()` en una tarjeta bloqueada lanza el mismo `TarjetaBloqueadaError`. Agregué `bloquear()` y `desbloquear()` al dominio y dejé para la capa de aplicación quién puede llamarlos.
+- **Revisión del código generado:** (a) `Tarjeta.aplicar` repetía la forma de `TransicionTarjeta`; la reemplacé por el tipo existente. (b) Probé el revisor de límites metiendo a propósito un `Malo.ts` con `import express` en `dominio/`: el test falló, y volvió a pasar al borrarlo. (c) Verifiqué con `grep` que no hay `if` ni `switch` en `Tarjeta` ni en los estados; solo quedan dos ternarios numéricos (`>= 10`), que se pueden defender porque no deciden por tipo de estado.
+- **Justificación:** los estados no conocen a `Tarjeta`: devuelven la transición (sellos y estado nuevo) y `Tarjeta` la aplica. Así el dominio queda sin dependencias externas, cada estado cumple Liskov (ninguno lanza "no implementado", solo errores de dominio) y todo se prueba sin base de datos.
+
 ## Errores a vigilar en el código que genere la IA
+
+- Un estado o entidad que crea la `ReglaSellos` en vez de recibirla.
 
 - Un caso de uso o entidad que importa `@supabase/supabase-js` o `express`.
 - Controladores con reglas de negocio (`if (tarjeta.sellos >= 10)` dentro de la ruta).
