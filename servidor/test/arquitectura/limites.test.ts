@@ -11,9 +11,9 @@ function archivosTs(carpeta: string): string[] {
     .map((e) => join(e.parentPath, e.name));
 }
 
-function violacionesDe(capa: string, permitidas: string[]): string[] {
+function violacionesDe(capa: string, permitidas: string[], permitirExternas = false): string[] {
   return archivosTs(join(RAIZ, capa)).flatMap((archivo) =>
-    revisarImports(archivo, readFileSync(archivo, "utf8"), RAIZ, permitidas),
+    revisarImports(archivo, readFileSync(archivo, "utf8"), RAIZ, permitidas, permitirExternas),
   );
 }
 
@@ -28,5 +28,9 @@ describe("límites de la arquitectura hexagonal", () => {
 
   it("puertos/ solo conoce dominio y puertos", () => {
     expect(violacionesDe("puertos", ["dominio", "puertos"])).toEqual([]);
+  });
+
+  it("adaptadores/ implementan puertos: conocen dominio y puertos, nunca aplicacion/", () => {
+    expect(violacionesDe("adaptadores", ["dominio", "puertos", "adaptadores"], true)).toEqual([]);
   });
 });

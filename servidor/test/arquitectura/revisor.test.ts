@@ -34,6 +34,21 @@ describe("revisarImports (el revisor de límites detecta violaciones)", () => {
     expect(v).toHaveLength(3);
   });
 
+  it("permite librerías externas solo si se indica (adaptadores)", () => {
+    const codigo = `import express from "express";`;
+    const archivo = `${RAIZ}/adaptadores/http/App.ts`;
+    const permitidas = ["dominio", "puertos", "adaptadores"];
+    expect(revisarImports(archivo, codigo, RAIZ, permitidas, true)).toEqual([]);
+    expect(revisarImports(archivo, codigo, RAIZ, permitidas)).toHaveLength(1);
+  });
+
+  it("rechaza que un adaptador importe aplicacion", () => {
+    const codigo = `import { SellarTarjeta } from "../../aplicacion/SellarTarjeta";`;
+    const v = revisarImports(`${RAIZ}/adaptadores/http/Ruta.ts`, codigo, RAIZ, ["dominio", "puertos", "adaptadores"], true);
+    expect(v).toHaveLength(1);
+    expect(v[0]).toContain("aplicacion");
+  });
+
   it("acepta que aplicacion importe dominio y puertos", () => {
     const codigo = [
       `import { Tarjeta } from "../dominio/Tarjeta";`,

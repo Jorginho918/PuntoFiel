@@ -13,12 +13,14 @@ const PATRON_IMPORT =
  * @param codigo      contenido del archivo
  * @param raizSrc     ruta de servidor/src
  * @param permitidas  carpetas de primer nivel que ese archivo puede importar
+ * @param permitirExternas  true para los adaptadores, que sí usan librerías (Express, Supabase...)
  */
 export function revisarImports(
   archivo: string,
   codigo: string,
   raizSrc: string,
   permitidas: string[],
+  permitirExternas = false,
 ): string[] {
   const violaciones: string[] = [];
 
@@ -26,7 +28,9 @@ export function revisarImports(
     const destino = coincidencia[1] as string;
 
     if (!destino.startsWith(".")) {
-      violaciones.push(`${archivo}: importa la librería externa "${destino}"`);
+      if (!permitirExternas) {
+        violaciones.push(`${archivo}: importa la librería externa "${destino}"`);
+      }
       continue;
     }
 
