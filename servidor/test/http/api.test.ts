@@ -1,0 +1,234 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { EstadoActiva } from "../../src/dominio/EstadoActiva";
+import { EstadoPremioDisponible } from "../../src/dominio/EstadoPremioDisponible";
+import { Tarjeta } from "../../src/dominio/Tarjeta";
+import { CLAVE_CAJA, montarApi, ORIGEN_PERMITIDO } from "./montarApi";
+
+type Api = Awaited<ReturnType<typeof montarApi>>;
+let api: Api;
+
+afterEach(async () => {
+  await api?.cerrar();
+});
+
+const persona = { nombre: "Ana", telefono: "3001234567", autorizaDatos: true };
+const conClave = { "x-clave-caja": CLAVE_CAJA };
+
+async function inscribir(a: Api) {
+  const r = await a.llamar("POST", "/clientes", persona);
+  return r.cuerpo as { clienteId: string; tarjetaId: string; token: string };
+}
+
+async function nuevoCodigo(a: Api): Promise<string> {
+  return (await a.llamar("GET", "/caja/qr", undefined, conClave)).cuerpo.codigo;
+}
+
+describe("salud y rutas desconocidas", () => {
+  it("GET /salud responde ok", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/salud");
+    expect([r.estado, r.cuerpo]).toEqual([200, { estado: "ok" }]);
+  });
+
+  it("una ruta que no existe devuelve 404 en JSON", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/nada");
+    expect(r.estado).toBe(404);
+    expect(r.cuerpo.error.tipo).toBe("RutaNoEncontradaError");
+  });
+});
+
+describe("POST /clientes", () => {
+  it("crea el cliente y su tarjeta (201) con la tarjeta digital", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/clientes", persona);
+    expect(r.estado).toBe(201);
+    expect(r.cuerpo).toMatchObject({ tarjetaDigital: { tipo: "pwa" } });
+    expect(typeof r.cuerpo.token).toBe("string");
+  });
+
+  it("sin autorización de datos devuelve 400", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/clientes", { ...persona, autorizaDatos: false });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "AutorizacionRequeridaError"]);
+  });
+
+  it("con datos inválidos de dominio (nombre vacío) devuelve 400", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/clientes", { ...persona, nombre: "  " });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "DatosClienteInvalidosError"]);
+  });
+
+  it("si falta un campo devuelve 400 SolicitudInvalidaError", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/clientes", { telefono: "300", autorizaDatos: true });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "SolicitudInvalidaError"]);
+  });
+
+  it("si un campo tiene el tipo equivocado devuelve 400", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/clientes", { ...persona, autorizaDatos: "si" });
+    expect(r.estado).toBe(400);
+  });
+
+  it("JSON mal formado devuelve 400", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/clientes", "{esto no es json");
+    expect(r.estado).toBe(400);
+  });
+});
+
+describe("GET /caja/qr (solo la caja)", () => {
+  it("sin clave devuelve 401", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/caja/qr");
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([401, "NoAutorizadoError"]);
+  });
+
+  it("con clave incorrecta devuelve 401", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/caja/qr", undefined, { "x-clave-caja": "otra-clave-1234" });
+    expect(r.estado).toBe(401);
+  });
+
+  it("con la clave devuelve un código que vence, sin guardarse en caché", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/caja/qr", undefined, conClave);
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo.codigo.startsWith("v1.")).toBe(true);
+    expect(new Date(r.cuerpo.venceEn).getTime()).toBe(new Date("2026-11-25T15:00:30Z").getTime());
+    expect(r.encabezados.get("cache-control")).toBe("no-store");
+  });
+});
+
+describe("POST /sellos", () => {
+  it("suma el sello y la tarjeta lo refleja en GET /tarjetas/:token", async () => {
+    api = await montarApi();
+    const { token } = await inscribir(api);
+
+    const sello = await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
+    expect([sello.estado, sello.cuerpo.sellos, sello.cuerpo.estado]).toEqual([200, 1, "activa"]);
+
+    const tarjeta = await api.llamar("GET", `/tarjetas/${token}`);
+    expect(tarjeta.estado).toBe(200);
+    expect(tarjeta.cuerpo).toMatchObject({ sellos: 1, estado: "activa", sellosParaPremio: 10 });
+    expect(tarjeta.cuerpo.historial).toHaveLength(1);
+  });
+
+  it("un código ya usado por otra tarjeta devuelve 400", async () => {
+    api = await montarApi();
+    const a = await inscribir(api);
+    const b = await inscribir(api);
+    const codigo = await nuevoCodigo(api);
+
+    expect((await api.llamar("POST", "/sellos", { token: a.token, codigo })).estado).toBe(200);
+    const segundo = await api.llamar("POST", "/sellos", { token: b.token, codigo });
+    expect([segundo.estado, segundo.cuerpo.error.tipo]).toEqual([400, "CodigoInvalidoError"]);
+  });
+
+  it("un código que venció devuelve 400", async () => {
+    api = await montarApi();
+    const { token } = await inscribir(api);
+    const codigo = await nuevoCodigo(api);
+    api.reloj.avanzarMinutos(1);
+    const r = await api.llamar("POST", "/sellos", { token, codigo });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "CodigoInvalidoError"]);
+  });
+
+  it("con un token que no existe devuelve 404 sin repetir el token", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/sellos", { token: "token-secreto-ajeno", codigo: await nuevoCodigo(api) });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([404, "TarjetaNoEncontradaError"]);
+    expect(JSON.stringify(r.cuerpo)).not.toContain("token-secreto-ajeno");
+  });
+
+  it("un segundo sello inmediato devuelve 429 (antitrampa)", async () => {
+    api = await montarApi();
+    const { token } = await inscribir(api);
+    await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
+    const r = await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([429, "SelloDemasiadoProntoError"]);
+  });
+
+  it("una tarjeta bloqueada devuelve 403", async () => {
+    api = await montarApi();
+    const { tarjetaId, clienteId, token } = await inscribir(api);
+    await api.tarjetas.guardar(new Tarjeta(tarjetaId, clienteId, token, 3, new EstadoActiva().bloquear()));
+    const r = await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([403, "TarjetaBloqueadaError"]);
+  });
+
+  it("sin cuerpo devuelve 400", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/sellos");
+    expect(r.estado).toBe(400);
+  });
+});
+
+describe("GET /tarjetas/:token", () => {
+  it("con un token desconocido devuelve 404", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/tarjetas/desconocido");
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([404, "TarjetaNoEncontradaError"]);
+  });
+});
+
+describe("POST /canjes (solo la caja)", () => {
+  it("sin clave devuelve 401", async () => {
+    api = await montarApi();
+    const { token } = await inscribir(api);
+    const r = await api.llamar("POST", "/canjes", { token });
+    expect(r.estado).toBe(401);
+  });
+
+  it("con premio disponible entrega la recompensa", async () => {
+    api = await montarApi();
+    const { tarjetaId, clienteId, token } = await inscribir(api);
+    await api.tarjetas.guardar(new Tarjeta(tarjetaId, clienteId, token, 12, new EstadoPremioDisponible()));
+
+    const r = await api.llamar("POST", "/canjes", { token }, conClave);
+    expect(r.estado).toBe(200);
+    expect(r.cuerpo).toMatchObject({ recompensa: "Café gratis", sellosRestantes: 2, estado: "activa" });
+  });
+
+  it("sin premio disponible devuelve 409", async () => {
+    api = await montarApi();
+    const { token } = await inscribir(api);
+    const r = await api.llamar("POST", "/canjes", { token }, conClave);
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([409, "PremioNoDisponibleError"]);
+  });
+});
+
+describe("CORS", () => {
+  it("un origen permitido recibe las cabeceras y el preflight responde 204", async () => {
+    api = await montarApi();
+    const normal = await api.llamar("GET", "/salud", undefined, { origin: ORIGEN_PERMITIDO });
+    expect(normal.encabezados.get("access-control-allow-origin")).toBe(ORIGEN_PERMITIDO);
+
+    const previo = await api.llamar("OPTIONS", "/sellos", undefined, { origin: ORIGEN_PERMITIDO });
+    expect(previo.estado).toBe(204);
+    expect(previo.encabezados.get("access-control-allow-headers")).toContain("X-Clave-Caja");
+  });
+
+  it("un origen no permitido no recibe cabeceras CORS", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/salud", undefined, { origin: "https://malicioso.example" });
+    expect(r.encabezados.get("access-control-allow-origin")).toBeNull();
+  });
+});
+
+describe("errores inesperados", () => {
+  it("devuelve 500 genérico, no filtra el detalle y lo registra", async () => {
+    api = await montarApi({
+      consultar: {
+        ejecutar: async () => {
+          throw new Error("clave de la base: hunter2");
+        },
+      },
+    });
+    const r = await api.llamar("GET", "/tarjetas/cualquiera");
+    expect([r.estado, r.cuerpo.error.tipo, r.cuerpo.error.mensaje]).toEqual([500, "ErrorInterno", "Error interno"]);
+    expect(JSON.stringify(r.cuerpo)).not.toContain("hunter2");
+    expect(api.registro.errores).toHaveLength(1);
+  });
+});
