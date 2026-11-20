@@ -1,0 +1,22 @@
+import type { CasoDeUso } from "./CasoDeUso";
+
+export interface ConsultarTarjetaEntrada {
+  readonly tarjetaId: string;
+}
+
+export interface MovimientoConsultado {
+  readonly cantidad: number;
+  readonly fecha: Date;
+  readonly origen: string;
+}
+
+export interface ConsultarTarjetaSalida {
+  readonly tarjetaId: string;
+  readonly clienteId: string;
+  readonly sellos: number;
+  readonly estado: string;
+  readonly sellosParaPremio: number;
+  readonly historial: readonly MovimientoConsultado[];
+}
+
+export type ConsultarTarjetaPuerto = CasoDeUso<ConsultarTarjetaEntrada, ConsultarTarjetaSalida>;

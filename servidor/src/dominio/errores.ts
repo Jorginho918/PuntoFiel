@@ -40,6 +40,34 @@ export class SelloDemasiadoProntoError extends ErrorDeDominio {
   }
 }
 
+/** No existe una tarjeta con ese identificador. */
+export class TarjetaNoEncontradaError extends ErrorDeDominio {
+  constructor(tarjetaId: string) {
+    super(`No existe la tarjeta ${tarjetaId}`);
+  }
+}
+
+/** No existe un cliente con ese identificador. */
+export class ClienteNoEncontradoError extends ErrorDeDominio {
+  constructor(clienteId: string) {
+    super(`No existe el cliente ${clienteId}`);
+  }
+}
+
+/** El código escaneado no es válido, venció o ya se usó. */
+export class CodigoInvalidoError extends ErrorDeDominio {
+  constructor() {
+    super("El código no es válido, venció o ya fue usado");
+  }
+}
+
+/** El cliente no dio su autorización de tratamiento de datos. */
+export class AutorizacionRequeridaError extends ErrorDeDominio {
+  constructor() {
+    super("Se requiere la autorización de tratamiento de datos");
+  }
+}
+
 /** Se lanza al intentar canjear sin tener un premio disponible. */
 export class PremioNoDisponibleError extends ErrorDeDominio {
   constructor() {
