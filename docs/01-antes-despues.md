@@ -34,7 +34,7 @@ El "después" vive en `servidor/src/`: en `dominio/` y `aplicacion/` no hay **ni
 - **Agregar una promoción** (por ejemplo, triple sello los viernes): antes, editar el `switch` y arriesgarse a romper las demás. Después, **una clase nueva** y una línea en `main.ts`. Ninguna clase existente cambia.
 - **Agregar un tipo de tarjeta** (por ejemplo, Apple Wallet): ya está demostrado con `FabricaAppleWallet`, que se agrega a la lista del `SelectorDeFabrica` sin modificar nada (prueba `selector-fabrica.test.ts`).
 - **Cambiar de base de datos**: antes, reescribir el negocio. Después, un adaptador nuevo que implementa `RepositorioTarjetas`.
-- **Probar sin infraestructura**: antes, imposible sin Supabase ni Google. Después, 153 pruebas con repositorios y un cliente de Google en memoria.
+- **Probar sin infraestructura**: antes, imposible sin Supabase ni Google. Después, más de 240 pruebas con repositorios y un cliente de Google en memoria, y las mismas pruebas de contrato sirven para la memoria y para Supabase.
 - **Que Google falle**: antes, el cliente veía el error y quizá perdía el sello. Después, el sello ya está guardado y el fallo del observador solo se registra.
 
 ## 4. Cómo mostrarlo en la defensa

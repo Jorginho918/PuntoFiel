@@ -1,6 +1,6 @@
 # 00 · Definición del proyecto PuntoFiel
 
-> **Versión:** 0.4 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 3: Observer, Factory Method y Adapter ajustados al código)
+> **Versión:** 0.5 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 4: API, QR firmado y Supabase ajustados al código)
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · Individual · TypeScript
 
 > **Resumen para el dueño**
@@ -101,7 +101,7 @@ Tres flujos cubren todo el sistema; los tres pasan siempre por la API, nunca del
 
 1. La tablet de la caja pide `GET /caja/qr` cada 30 s y muestra un QR con código firmado, vencimiento y número único.
 2. El cliente lo escanea y abre `/s?c=...&f=...` con su sesión.
-3. `POST /sellos` → `LectorQRDinamico` verifica firma, vencimiento y que no se haya usado.
+3. `POST /sellos {token, codigo}` → `QRDinamicoFirmado` **verifica** firma y vencimiento sin gastar el código. El código solo se **consume** (uso único) cuando el sello ya es válido: una tarjeta bloqueada o un rechazo antitrampa no queman el QR.
 4. `SellarTarjeta` busca la tarjeta y le pide al estado actual que selle; la regla vigente (Strategy) dice cuántos sellos suma.
 5. Se guarda la tarjeta y se publica el evento `SelloAgregado`.
 6. Los observadores reaccionan: actualizan Google Wallet, envían push ("Vas 6/10") y refrescan el panel del dueño.
@@ -194,8 +194,9 @@ El repositorio incluye `antes/SistemaPuntos.ts`: una sola clase que recibe la pe
 | --- | --- | --- |
 | `RepositorioTarjetas` | `SupabaseRepositorioTarjetas` | `MemoriaRepositorioTarjetas` (pruebas) |
 | `RepositorioClientes` | `SupabaseRepositorioClientes` | `MemoriaRepositorioClientes` |
-| `LectorCodigo` | `LectorQRDinamico` | `LectorQRCliente`, `LectorNFCSimple` (opcional) |
-| `GeneradorCodigoCaja` | `QRDinamicoFirmado` (HMAC + vencimiento 30 s) | — |
+| `LectorCodigo` (`verificar` y `consumir`) | `QRDinamicoFirmado` | `LectorQRCliente`, `LectorNFCSimple` (opcional) |
+| `GeneradorCodigoCaja` | `QRDinamicoFirmado` (HMAC-SHA256 + vencimiento 30 s; formato `v1.<número>.<vence>.<firma>`) | — |
+| `RepositorioCodigosUsados` | `SupabaseRepositorioCodigosUsados` (la clave primaria hace atómico el uso único) | `MemoriaRepositorioCodigosUsados` |
 | `TarjetaDigital` (creada por la fábrica) | `TarjetaGoogleWallet` + `GoogleWalletAdapter` | `TarjetaPWA`, `TarjetaAppleWallet` (ejemplo) |
 | `PublicadorEventos` | `PublicadorEnMemoria` (los observadores se suscriben por clase de evento; si uno falla, se registra y los demás siguen) | — |
 | `ObservadorDeEventos` | `ActualizadorPanel`, `ActualizadorTarjetaDigital` | — |
@@ -215,11 +216,18 @@ Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; 
 | Método y ruta | Quién lo usa | Caso de uso |
 | --- | --- | --- |
 | `POST /clientes` | Cliente | InscribirCliente |
-| `GET /tarjetas/:id` | Cliente | ConsultarTarjeta |
-| `GET /tarjetas/:id/wallet` | Cliente | Enlace firmado "Agregar a Google Wallet" |
-| `GET /caja/qr` | Tablet de la caja | Genera el QR dinámico |
+| `GET /tarjetas/:token` | Cliente | ConsultarTarjeta |
+| `GET /tarjetas/:token/wallet` | Cliente | Enlace firmado "Agregar a Google Wallet" (día 7) |
+| `GET /caja/qr` | Tablet de la caja (clave `X-Clave-Caja`) | GenerarCodigoCaja |
 | `POST /sellos` | Cliente (tras escanear) | SellarTarjeta |
-| `POST /canjes` | Cajero | CanjearPremio |
+| `POST /canjes` | Cajero (clave `X-Clave-Caja`) | CanjearPremio |
+| `GET /salud` | Render (comprobación de vida) | — |
+
+**Cómo se identifica quién llama.** Hacia afuera la tarjeta se identifica con su `token` secreto (192 bits), nunca con su `id` interno. El cliente guarda su token; el cajero lo escanea del celular del cliente. La tablet y el cajero se identifican con la clave `CLAVE_CAJA` en el encabezado `X-Clave-Caja`, y el dueño usará `CLAVE_DUENO` (día 6). Un token inexistente responde 404 sin repetir el token recibido.
+
+**Códigos de error.** Los errores de dominio se traducen a HTTP con una tabla (`manejadorDeErrores.ts`): 400 datos o código inválidos, 401 sin clave, 403 tarjeta bloqueada o fuera de horario, 404 no existe, 409 sin premio o conflicto de concurrencia, 429 antitrampa. Un error inesperado devuelve 500 genérico y se registra sin detalles para el cliente.
+
+**Concurrencia.** `tarjetas.version` implementa bloqueo optimista: si dos escaneos modifican la misma tarjeta a la vez, el segundo recibe `ConflictoDeConcurrenciaError` (409) en vez de perder un sello.
 | `GET /panel/resumen` | Dueño | Clientes, sellos del día, canjes |
 | `POST /push/suscripcion` | Cliente (PWA) | Registrar notificaciones push |
 

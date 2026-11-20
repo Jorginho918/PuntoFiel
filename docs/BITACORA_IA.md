@@ -80,7 +80,28 @@
 - **Corrección manual (a completar por Jorge):** _pendiente: anotar aquí qué cambié yo tras revisar los puntos 2, 3 y 6, y si acepto mover `ActualizadorTarjetaDigital` a `aplicacion/` o prefiero otra solución._
 - **Justificación:** `SellarTarjeta` y `CanjearPremio` no conocen a ningún observador; el panel y Google reaccionan solo por suscripción. Una tarjeta digital nueva es una fábrica nueva (OCP) y el formato de Google queda encerrado en el adaptador (DIP).
 
+### 007 · 2026-11-19 · Claude Code · Día 4: API Express, QR firmado, Supabase y main.ts
+
+- **Prompt:** "Sí a las 5 propuestas, adelante con el plan" (esbuild para Render; QR en dos pasos con códigos usados en la base; claves `CLAVE_CAJA` y `CLAVE_DUENO`; identificar la tarjeta por `token`; `estado_previo` y bloqueo optimista con `version`).
+- **Qué propuso la IA:** 8 pasos con pruebas primero y un commit por paso: dependencias aprobadas, cambios al centro (token y QR en dos pasos), `QRDinamicoFirmado`, adaptador Express, repositorios Supabase con contrato compartido, `main.ts`, prueba de humo con el servidor compilado, y documentación. Resultado: 241 pruebas en verde (1 omitida: el contrato contra Supabase real) y 12 comprobaciones en el proceso real.
+- **Problemas detectados al auditar el código de la IA (hechos verificables):**
+  1. **Pruebas que codificaban el comportamiento viejo:** al pasar a QR de uso único, 2 pruebas de antitrampa fallaron porque reutilizaban el mismo código en varios sellos. El código nuevo era correcto; se corrigieron las pruebas (cada sello usa un código nuevo).
+  2. **Error de la IA en un adaptador:** `MemoriaRepositorioCodigosUsados` usaba `Date.now()` para olvidar códigos vencidos, saltándose el puerto `Reloj`. Las pruebas habrían dependido de la fecha real del computador. Se corrigió inyectando el `Reloj`.
+  3. **Error de la IA en una prueba:** un `.test.ts` importaba constantes de otro `.test.ts` (ya había pasado el día 3); esta vez se evitó con archivos de ayudas.
+  4. **Falla del script de humo, no del servidor:** al terminar, `process.exit()` con conexiones abiertas provocó un `Assertion failed` de Node en Windows y un código de salida erróneo. Se cambió a `process.exitCode`. El log del servidor no mostró errores.
+  5. **Límite honesto de la verificación:** los 6 repositorios de Supabase se revisaron con el compilador pero **no se ejecutaron**, porque no hay credenciales. Lo que sí está verificado es que las mismas pruebas de contrato pasan con los repositorios en memoria. Falta correr `npm run test:supabase` con un proyecto real.
+  6. **Riesgo conocido que no se resolvió:** `consumir` se llama antes de `guardar`. Si dos escaneos coinciden y `guardar` lanza el conflicto de concurrencia, el código ya quedó gastado y el cliente debe escanear el siguiente (cada 30 s). Es raro y seguro (nunca suma de más), pero es una decisión a defender.
+  7. **Decisiones de diseño a revisar:** (a) `catalogoDeEstados.ts` convierte el nombre guardado en la clase con un mapa: es un `switch` disfrazado confinado al borde de persistencia; (b) `crearRepositoriosSupabase` agrupa adaptadores de una misma tecnología y es una micro-composición fuera de `main.ts`; (c) una tarjeta que no vino del repositorio se guarda con `upsert` y reinicia su versión, para poder sembrar datos en pruebas; (d) `CLAVE_DUENO` quedó para el día 6, junto con el panel.
+- **Revisión con herramientas:** `grep` sobre `servidor/src`: sin `if`/`switch` por estado, tipo, promoción, dispositivo ni recompensa en `dominio/` y `aplicacion/`. El test de arquitectura ahora vigila también `adaptadores/` (nunca importan `aplicacion/`). `npm run build` genera `dist/main.js` (40 KB) y corre con `node` puro.
+- **Seguridad revisada:** el token (192 bits) es el único identificador externo y un 404 no lo repite; las claves se comparan en tiempo constante; `GET /caja/qr` y `POST /canjes` exigen `X-Clave-Caja`; CORS solo acepta los orígenes de `ORIGENES_PERMITIDOS`; el cuerpo se limita a 10 KB; un error inesperado responde 500 genérico; `.env` está en `.gitignore` y la clave de servicio de Supabase nunca va en una web.
+- **Corrección manual (a completar por Jorge):** _pendiente: anotar aquí qué cambié yo tras revisar los puntos 5, 6 y 7, y mis resultados al correr `npm run test:supabase` con mi proyecto de Supabase._
+- **Justificación:** los controladores solo leen la forma de la petición, llaman un puerto de entrada y responden; el negocio sigue en el dominio. Cambiar de memoria a Supabase o de Express a otro servidor toca solo `adaptadores/` y `main.ts` (DIP), y las pruebas de contrato demuestran que los adaptadores son intercambiables (Liskov).
+
 ## Errores a vigilar en el código que genere la IA
+
+- Un adaptador que usa `Date.now()` o `new Date()` en vez del puerto `Reloj` (las pruebas dependen de la fecha real).
+- Un caso de uso que gasta un código de uso único antes de validar todo lo demás.
+- Un controlador que decide por tipo de error con `if` en vez de la tabla de `manejadorDeErrores.ts`.
 
 - Un estado o entidad que crea la `ReglaSellos` en vez de recibirla.
 
