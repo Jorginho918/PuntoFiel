@@ -1,5 +1,6 @@
 import { ErrorDeApi, type RespuestaTarjeta } from "../../compartido/api";
 import { el, mostrar } from "../../compartido/dom";
+import { etiquetaDelEstado } from "../../compartido/estados";
 import { mensajeDeError } from "../../compartido/mensajes";
 import { dibujarQR } from "../../compartido/qr";
 import { olvidarToken } from "../../compartido/token";
@@ -7,13 +8,6 @@ import type { Contexto } from "../contexto";
 import { encabezado } from "./encabezado";
 
 const ACTUALIZAR_CADA_MS = 15_000;
-
-/** Texto de cada estado. Es una tabla: un estado nuevo es una fila nueva. */
-const ETIQUETA_DEL_ESTADO: Readonly<Record<string, string>> = {
-  activa: "Activa",
-  premio_disponible: "¡Premio disponible!",
-  bloqueada: "Bloqueada",
-};
 
 const formatoFecha = new Intl.DateTimeFormat("es-CO", {
   dateStyle: "medium",
@@ -76,7 +70,7 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
         "section",
         { class: "tarjeta" },
         el("h1", {}, `Hola, ${t.nombreCliente}`),
-        el("p", {}, el("span", { class: "estado" }, ETIQUETA_DEL_ESTADO[t.estado] ?? t.estado)),
+        el("p", {}, el("span", { class: "estado" }, etiquetaDelEstado(t.estado))),
         el("div", { class: "aviso-premio" }, `¡Completaste tu tarjeta! Muestra tu código al cajero y recibe: ${t.recompensa}.`),
         el("div", { class: "aviso-bloqueada" }, "Tu tarjeta está bloqueada. Habla con el negocio."),
         el("div", { class: "sellos", role: "img", "aria-label": `${llenos} de ${t.sellosParaPremio} sellos` }, ...circulos),

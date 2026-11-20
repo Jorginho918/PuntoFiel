@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { codigoDeBusqueda, urlDeSello } from "../src/compartido/enlaces";
-import { milisegundosParaRenovar, segundosRestantes } from "../src/caja/renovacion";
+import { milisegundosParaRenovar, segundosRestantes, vencimientoLocal } from "../src/caja/renovacion";
 
 describe("urlDeSello / codigoDeBusqueda (ida y vuelta del QR de la caja)", () => {
   it("el código viaja en ?c= y se recupera igual", () => {
@@ -30,6 +30,24 @@ describe("renovación del QR de la caja", () => {
   it("si ya casi vence, renueva en 1 s como mínimo (no en un bucle apretado)", () => {
     expect(milisegundosParaRenovar(vence(5), ahora)).toBe(1_000);
     expect(milisegundosParaRenovar(vence(-10), ahora)).toBe(1_000);
+  });
+
+  it("vencimientoLocal respeta el vencimiento del servidor cuando el reloj está bien", () => {
+    expect(vencimientoLocal(vence(30), ahora)).toEqual({ vence: vence(30), desfase: false });
+  });
+
+  it("si el reloj de la tablet está adelantado (el código ya 'venció'), asume 30 s y avisa del desfase", () => {
+    const r = vencimientoLocal(vence(-600), ahora);
+    expect(r).toEqual({ vence: vence(30), desfase: true });
+  });
+
+  it("si el reloj de la tablet está atrasado (el código dura horas), asume 30 s y avisa del desfase", () => {
+    const r = vencimientoLocal(vence(3600), ahora);
+    expect(r).toEqual({ vence: vence(30), desfase: true });
+  });
+
+  it("un código que le queda poco (pero aún positivo) no se considera desfase", () => {
+    expect(vencimientoLocal(vence(2), ahora).desfase).toBe(false);
   });
 
   it("segundosRestantes redondea hacia arriba y nunca es negativo", () => {
