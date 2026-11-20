@@ -51,6 +51,20 @@
 - **Revisión del código generado:** (a) `Tarjeta.aplicar` repetía la forma de `TransicionTarjeta`; la reemplacé por el tipo existente. (b) Probé el revisor de límites metiendo a propósito un `Malo.ts` con `import express` en `dominio/`: el test falló, y volvió a pasar al borrarlo. (c) Verifiqué con `grep` que no hay `if` ni `switch` en `Tarjeta` ni en los estados; solo quedan dos ternarios numéricos (`>= 10`), que se pueden defender porque no deciden por tipo de estado.
 - **Justificación:** los estados no conocen a `Tarjeta`: devuelven la transición (sellos y estado nuevo) y `Tarjeta` la aplica. Así el dominio queda sin dependencias externas, cada estado cumple Liskov (ninguno lanza "no implementado", solo errores de dominio) y todo se prueba sin base de datos.
 
+### 005 · 2026-11-19 · Claude Code · Día 2: Strategy completo, casos de uso y adaptadores en memoria
+
+- **Prompt:** "Sí a las 5 propuestas, adelante con el plan" (el plan del día 2 y mis 5 respuestas: agregar `fechaNacimiento`, antitrampa hoy, puerto `LectorCodigo` con lector falso, una sola recompensa inyectada, puerto de eventos con espía).
+- **Qué propuso la IA:** 8 pasos con pruebas primero y un commit por paso: reglas y `SelectorDeRegla`, `Recompensa`, `Cliente`, antitrampa, puertos y eventos, adaptadores en memoria, y los 4 casos de uso. Resultado: 109 pruebas en verde.
+- **Problemas detectados al auditar el código de la IA (hechos verificables):**
+  1. **Valores inventados por la IA**, que no estaban en la definición: cumpleaños = 3 sellos, horario 8:00 a 20:00 y zona fija UTC-5. Están marcados como provisionales y son parámetros de constructor, no constantes escondidas.
+  2. **Puertos que la definición no tenía:** `RepositorioMovimientos`, `RepositorioCanjes` y `GeneradorIdentificadores` (el dominio no puede inventar ids). Se actualizó la tabla de `docs/00-definicion.md` (v0.3).
+  3. **Aliasing en los repositorios en memoria:** si devolvieran el mismo objeto, un caso de uso que olvidara `guardar()` pasaría las pruebas igual. Los repositorios guardan y devuelven copias y hay una prueba que lo exige.
+  4. **Acoplamiento implícito en `SellarTarjeta`:** `PremioDisponible` se publica comparando `tarjeta.estado !== estadoAntes`, y solo es correcto porque sellar solo puede pasar de Activa a PremioDisponible. Alternativa más explícita: que el estado devuelva los eventos que genera.
+  5. **Posible fallo a resolver el día 4:** `LectorCodigo.verificar` se llama primero, así que un QR de uso único se gasta aunque el sello se rechace después (bloqueada o antitrampa). Se dejó primero para no revelar a quien no tiene código si una tarjeta existe o está bloqueada.
+- **Revisión con herramientas:** `grep` sobre `dominio/` y `aplicacion/`: los únicos `if` son comprobaciones de `null`, validaciones y umbrales numéricos; ninguno decide por tipo, estado, promoción ni dispositivo. El test de arquitectura ahora también vigila `adaptadores/` (pueden usar librerías, pero nunca importar `aplicacion/`).
+- **Corrección manual (a completar por Jorge):** _pendiente: anotar aquí qué cambié yo tras revisar las 5 decisiones anteriores (por ejemplo, si cambio el cumpleaños de 3 sellos, el horario real de Don Café, o decido mover `verificar` después de las validaciones)._
+- **Justificación:** el caso de uso solo orquesta puertos; las reglas viven en el dominio (`PoliticaAntitrampa`, `SelectorDeRegla`, estados). Por eso se prueba todo con repositorios en memoria, sin Supabase, y una promoción nueva es una clase nueva (OCP).
+
 ## Errores a vigilar en el código que genere la IA
 
 - Un estado o entidad que crea la `ReglaSellos` en vez de recibirla.

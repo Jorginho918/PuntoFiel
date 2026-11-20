@@ -1,6 +1,6 @@
 # 00 · Definición del proyecto PuntoFiel
 
-> **Versión:** 0.2 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar
+> **Versión:** 0.3 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 2: puertos y reglas ajustados al código)
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · Individual · TypeScript
 
 > **Resumen para el dueño**
@@ -124,7 +124,7 @@ El dominio tiene 4 entidades y 3 jerarquías polimórficas; ninguna clase sabe d
 
 | Clase | Responsabilidad única | Datos principales |
 | --- | --- | --- |
-| `Cliente` | Identificar a la persona y su autorización de datos | id, nombre, teléfono, fechaAutorizacion |
+| `Cliente` | Identificar a la persona y su autorización de datos | id, nombre, teléfono, fechaAutorizacion, fechaNacimiento (opcional, para la promoción de cumpleaños) |
 | `Tarjeta` | Llevar los sellos y delegar reglas a su estado | id, clienteId, sellos, token, estado |
 | `MovimientoSello` | Registrar cada sello (historial, antitrampa) | tarjetaId, cantidad, fecha, origen |
 | `Canje` | Registrar cada premio entregado | tarjetaId, recompensa, fecha |
@@ -199,6 +199,11 @@ El repositorio incluye `antes/SistemaPuntos.ts`: una sola clase que recibe la pe
 | `TarjetaDigital` (creada por la fábrica) | `TarjetaGoogleWallet` + `GoogleWalletAdapter` | `TarjetaPWA`, `TarjetaAppleWallet` (ejemplo) |
 | `PublicadorEventos` | `PublicadorEnMemoria` | — |
 | `Reloj` | `RelojSistema` | `RelojFijo` (pruebas de horario y vencimiento) |
+| `RepositorioMovimientos` | `SupabaseRepositorioMovimientos` | `MemoriaRepositorioMovimientos` (historial y antitrampa) |
+| `RepositorioCanjes` | `SupabaseRepositorioCanjes` | `MemoriaRepositorioCanjes` |
+| `GeneradorIdentificadores` | `GeneradorUuid` | generador secuencial (pruebas) |
+
+Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; así los casos de uso no cambian el día que se conecte la base real. Los repositorios en memoria guardan y devuelven copias para que las pruebas detecten un `guardar()` olvidado.
 
 **Puertos de entrada:** los cuatro casos de uso. Los controladores HTTP solo los llaman.
 
