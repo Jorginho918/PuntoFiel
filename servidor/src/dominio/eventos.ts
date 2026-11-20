@@ -3,46 +3,41 @@ export abstract class EventoDeDominio {
   constructor(readonly ocurridoEn: Date) {}
 }
 
-export class SelloAgregado extends EventoDeDominio {
+/** Evento que le ocurre a una tarjeta concreta. */
+export abstract class EventoDeTarjeta extends EventoDeDominio {
   constructor(
     readonly tarjetaId: string,
     readonly clienteId: string,
+    ocurridoEn: Date,
+  ) {
+    super(ocurridoEn);
+  }
+}
+
+export class SelloAgregado extends EventoDeTarjeta {
+  constructor(
+    tarjetaId: string,
+    clienteId: string,
     readonly cantidad: number,
     readonly sellosTotales: number,
     ocurridoEn: Date,
   ) {
-    super(ocurridoEn);
+    super(tarjetaId, clienteId, ocurridoEn);
   }
 }
 
-export class PremioDisponible extends EventoDeDominio {
-  constructor(
-    readonly tarjetaId: string,
-    readonly clienteId: string,
-    ocurridoEn: Date,
-  ) {
-    super(ocurridoEn);
-  }
-}
+export class PremioDisponible extends EventoDeTarjeta {}
 
-export class PremioCanjeado extends EventoDeDominio {
+export class PremioCanjeado extends EventoDeTarjeta {
   constructor(
-    readonly tarjetaId: string,
-    readonly clienteId: string,
+    tarjetaId: string,
+    clienteId: string,
     readonly recompensa: string,
     readonly sellosRestantes: number,
     ocurridoEn: Date,
   ) {
-    super(ocurridoEn);
+    super(tarjetaId, clienteId, ocurridoEn);
   }
 }
 
-export class TarjetaBloqueada extends EventoDeDominio {
-  constructor(
-    readonly tarjetaId: string,
-    readonly clienteId: string,
-    ocurridoEn: Date,
-  ) {
-    super(ocurridoEn);
-  }
-}
+export class TarjetaBloqueada extends EventoDeTarjeta {}

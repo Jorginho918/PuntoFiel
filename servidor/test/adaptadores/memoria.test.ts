@@ -3,6 +3,7 @@ import { MemoriaRepositorioCanjes } from "../../src/adaptadores/persistencia/Mem
 import { MemoriaRepositorioClientes } from "../../src/adaptadores/persistencia/MemoriaRepositorioClientes";
 import { MemoriaRepositorioMovimientos } from "../../src/adaptadores/persistencia/MemoriaRepositorioMovimientos";
 import { MemoriaRepositorioTarjetas } from "../../src/adaptadores/persistencia/MemoriaRepositorioTarjetas";
+import { MemoriaRepositorioTarjetasDigitales } from "../../src/adaptadores/persistencia/MemoriaRepositorioTarjetasDigitales";
 import { RelojFijo } from "../../src/adaptadores/reloj/RelojFijo";
 import { Canje } from "../../src/dominio/Canje";
 import { Cliente } from "../../src/dominio/Cliente";
@@ -69,6 +70,15 @@ describe("MemoriaRepositorioCanjes", () => {
     const repo = new MemoriaRepositorioCanjes();
     await repo.guardar(new Canje("k1", "t1", "Café gratis", FECHA));
     expect(repo.todos().map((c) => c.id)).toEqual(["k1"]);
+  });
+});
+
+describe("MemoriaRepositorioTarjetasDigitales", () => {
+  it("recuerda el tipo de tarjeta digital de cada tarjeta", async () => {
+    const repo = new MemoriaRepositorioTarjetasDigitales();
+    await repo.guardar("t1", "google_wallet");
+    expect(await repo.buscarTipo("t1")).toBe("google_wallet");
+    expect(await repo.buscarTipo("t2")).toBeNull();
   });
 });
 
