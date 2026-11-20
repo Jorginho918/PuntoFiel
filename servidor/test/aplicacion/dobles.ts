@@ -3,6 +3,7 @@ import type { EventoDeDominio } from "../../src/dominio/eventos";
 import type { GeneradorIdentificadores } from "../../src/puertos/salida/GeneradorIdentificadores";
 import type { LectorCodigo, LecturaCodigo } from "../../src/puertos/salida/LectorCodigo";
 import type { PublicadorEventos } from "../../src/puertos/salida/PublicadorEventos";
+import type { RegistroErrores } from "../../src/puertos/salida/RegistroErrores";
 
 /** Ids predecibles: id-1, id-2... y token-1, token-2... */
 export class GeneradorSecuencial implements GeneradorIdentificadores {
@@ -24,6 +25,15 @@ export class PublicadorEspia implements PublicadorEventos {
 
   async publicar(evento: EventoDeDominio): Promise<void> {
     this.publicados.push(evento);
+  }
+}
+
+/** Registro que solo anota los errores, para verificar que se reportaron. */
+export class RegistroErroresEspia implements RegistroErrores {
+  readonly errores: { origen: string; error: unknown }[] = [];
+
+  registrar(origen: string, error: unknown): void {
+    this.errores.push({ origen, error });
   }
 }
 
