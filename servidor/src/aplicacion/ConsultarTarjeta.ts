@@ -17,8 +17,8 @@ export class ConsultarTarjeta implements ConsultarTarjetaPuerto {
   constructor(private readonly d: DependenciasConsultarTarjeta) {}
 
   async ejecutar(entrada: ConsultarTarjetaEntrada): Promise<ConsultarTarjetaSalida> {
-    const tarjeta = await this.d.tarjetas.buscarPorId(entrada.tarjetaId);
-    if (tarjeta === null) throw new TarjetaNoEncontradaError(entrada.tarjetaId);
+    const tarjeta = await this.d.tarjetas.buscarPorToken(entrada.token);
+    if (tarjeta === null) throw new TarjetaNoEncontradaError();
 
     const movimientos = await this.d.movimientos.listarPorTarjeta(tarjeta.id);
 

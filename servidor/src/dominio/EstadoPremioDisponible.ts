@@ -6,6 +6,7 @@ import type { ReglaSellos } from "./ReglaSellos";
 
 export class EstadoPremioDisponible extends EstadoTarjeta {
   readonly nombre = "premio_disponible";
+  readonly nombreAnterior = null;
 
   override sellar(sellos: number, regla: ReglaSellos): TransicionTarjeta {
     return { sellos: sellos + regla.cantidad(), estado: this };

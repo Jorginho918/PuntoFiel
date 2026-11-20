@@ -1,7 +1,8 @@
 import type { CasoDeUso } from "./CasoDeUso";
 
 export interface SellarTarjetaEntrada {
-  readonly tarjetaId: string;
+  /** Token secreto de la tarjeta. */
+  readonly token: string;
   /** Código escaneado (QR dinámico de la caja). */
   readonly codigo: string;
 }

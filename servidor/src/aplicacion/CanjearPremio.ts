@@ -28,8 +28,8 @@ export class CanjearPremio implements CanjearPremioPuerto {
   constructor(private readonly d: DependenciasCanjearPremio) {}
 
   async ejecutar(entrada: CanjearPremioEntrada): Promise<CanjearPremioSalida> {
-    const tarjeta = await this.d.tarjetas.buscarPorId(entrada.tarjetaId);
-    if (tarjeta === null) throw new TarjetaNoEncontradaError(entrada.tarjetaId);
+    const tarjeta = await this.d.tarjetas.buscarPorToken(entrada.token);
+    if (tarjeta === null) throw new TarjetaNoEncontradaError();
 
     tarjeta.canjear(); // lanza si está bloqueada o no tiene premio
 

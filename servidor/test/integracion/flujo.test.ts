@@ -85,9 +85,9 @@ const datos = { nombre: "Ana", telefono: "300", autorizaDatos: true };
 describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
   it("un cliente Android sella: el panel cuenta y Google se actualiza, sin que SellarTarjeta los conozca", async () => {
     const m = montar();
-    const { tarjetaId } = await m.inscribir.ejecutar({ ...datos, dispositivo: ANDROID });
+    const { tarjetaId, token } = await m.inscribir.ejecutar({ ...datos, dispositivo: ANDROID });
 
-    await m.sellar.ejecutar({ tarjetaId, codigo: "QR-OK" });
+    await m.sellar.ejecutar({ token, codigo: "QR-OK" });
 
     expect(m.panel.sellosDelDia(MIERCOLES_10AM)).toBe(1);
     expect(m.google.actualizaciones).toHaveLength(1);
@@ -97,9 +97,9 @@ describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
 
   it("un cliente con iPhone (PWA) sella: el panel cuenta pero no se llama a Google", async () => {
     const m = montar();
-    const { tarjetaId } = await m.inscribir.ejecutar({ ...datos, dispositivo: IPHONE });
+    const { tarjetaId, token } = await m.inscribir.ejecutar({ ...datos, dispositivo: IPHONE });
 
-    await m.sellar.ejecutar({ tarjetaId, codigo: "QR-OK" });
+    await m.sellar.ejecutar({ token, codigo: "QR-OK" });
 
     expect(m.panel.sellosDelDia(MIERCOLES_10AM)).toBe(1);
     expect(m.google.actualizaciones).toHaveLength(0);
@@ -110,10 +110,10 @@ describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
     const { tarjetaId, clienteId, token } = await m.inscribir.ejecutar({ ...datos, dispositivo: ANDROID });
     await m.tarjetas.guardar(new Tarjeta(tarjetaId, clienteId, token, 9, new EstadoActiva()));
 
-    const sello = await m.sellar.ejecutar({ tarjetaId, codigo: "QR-OK" });
+    const sello = await m.sellar.ejecutar({ token, codigo: "QR-OK" });
     expect(sello.estado).toBe("premio_disponible");
 
-    const canje = await m.canjear.ejecutar({ tarjetaId });
+    const canje = await m.canjear.ejecutar({ token });
     expect(canje).toMatchObject({ recompensa: "Café gratis", sellosRestantes: 0, estado: "activa" });
 
     const ultimo = m.google.actualizaciones.at(-1)?.cambios;
@@ -124,10 +124,10 @@ describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
 
   it("si Google falla, el sello igual se guarda y el error queda registrado", async () => {
     const m = montar();
-    const { tarjetaId } = await m.inscribir.ejecutar({ ...datos, dispositivo: ANDROID });
+    const { tarjetaId, token } = await m.inscribir.ejecutar({ ...datos, dispositivo: ANDROID });
     m.google.caido = true;
 
-    const r = await m.sellar.ejecutar({ tarjetaId, codigo: "QR-OK" });
+    const r = await m.sellar.ejecutar({ token, codigo: "QR-OK" });
 
     expect(r.sellos).toBe(1);
     expect((await m.tarjetas.buscarPorId(tarjetaId))?.sellos).toBe(1);

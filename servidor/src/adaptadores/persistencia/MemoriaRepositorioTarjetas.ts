@@ -1,17 +1,51 @@
+import { ConflictoDeConcurrenciaError } from "../../dominio/errores";
 import { Tarjeta } from "../../dominio/Tarjeta";
 import type { RepositorioTarjetas } from "../../puertos/salida/RepositorioTarjetas";
 
-/** Guarda y devuelve copias, como lo haría una base real. */
+interface Guardada {
+  readonly tarjeta: Tarjeta;
+  readonly version: number;
+}
+
+/**
+ * Guarda y devuelve copias, como lo haría una base real, y detecta
+ * modificaciones simultáneas con un número de versión por tarjeta.
+ */
 export class MemoriaRepositorioTarjetas implements RepositorioTarjetas {
-  private readonly tarjetas = new Map<string, Tarjeta>();
+  private readonly guardadas = new Map<string, Guardada>();
+  /** Versión con la que cada instancia entregada fue leída o guardada. */
+  private readonly versionesVistas = new WeakMap<Tarjeta, number>();
 
   async guardar(tarjeta: Tarjeta): Promise<void> {
-    this.tarjetas.set(tarjeta.id, copiar(tarjeta));
+    const actual = this.guardadas.get(tarjeta.id);
+    const vista = this.versionesVistas.get(tarjeta);
+
+    // Instancia que no vino del repositorio: alta (o sobrescritura al sembrar datos).
+    const version = vista === undefined ? 0 : this.siguienteVersion(actual, vista);
+
+    this.guardadas.set(tarjeta.id, { tarjeta: copiar(tarjeta), version });
+    this.versionesVistas.set(tarjeta, version);
   }
 
   async buscarPorId(id: string): Promise<Tarjeta | null> {
-    const guardada = this.tarjetas.get(id);
-    return guardada === undefined ? null : copiar(guardada);
+    return this.entregar(this.guardadas.get(id));
+  }
+
+  async buscarPorToken(token: string): Promise<Tarjeta | null> {
+    const encontrada = [...this.guardadas.values()].find((g) => g.tarjeta.token === token);
+    return this.entregar(encontrada);
+  }
+
+  private siguienteVersion(actual: Guardada | undefined, vista: number): number {
+    if (actual === undefined || actual.version !== vista) throw new ConflictoDeConcurrenciaError();
+    return vista + 1;
+  }
+
+  private entregar(guardada: Guardada | undefined): Tarjeta | null {
+    if (guardada === undefined) return null;
+    const copia = copiar(guardada.tarjeta);
+    this.versionesVistas.set(copia, guardada.version);
+    return copia;
   }
 }
 

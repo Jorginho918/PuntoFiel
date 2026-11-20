@@ -1,7 +1,8 @@
 import type { CasoDeUso } from "./CasoDeUso";
 
 export interface ConsultarTarjetaEntrada {
-  readonly tarjetaId: string;
+  /** Token secreto de la tarjeta: es lo único que el cliente conoce. */
+  readonly token: string;
 }
 
 export interface MovimientoConsultado {

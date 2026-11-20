@@ -13,6 +13,9 @@ export interface TransicionTarjeta {
 export abstract class EstadoTarjeta {
   abstract readonly nombre: string;
 
+  /** Estado al que volverá la tarjeta al desbloquearse; null si el estado no es de bloqueo. */
+  abstract readonly nombreAnterior: string | null;
+
   abstract sellar(sellos: number, regla: ReglaSellos): TransicionTarjeta;
   abstract canjear(sellos: number): TransicionTarjeta;
   abstract bloquear(): EstadoTarjeta;

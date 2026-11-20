@@ -40,10 +40,17 @@ export class SelloDemasiadoProntoError extends ErrorDeDominio {
   }
 }
 
-/** No existe una tarjeta con ese identificador. */
+/** No existe una tarjeta con ese identificador o token. No repite el dato recibido. */
 export class TarjetaNoEncontradaError extends ErrorDeDominio {
-  constructor(tarjetaId: string) {
-    super(`No existe la tarjeta ${tarjetaId}`);
+  constructor() {
+    super("No existe la tarjeta");
+  }
+}
+
+/** Otro proceso modificó la tarjeta mientras se procesaba: hay que reintentar. */
+export class ConflictoDeConcurrenciaError extends ErrorDeDominio {
+  constructor() {
+    super("La tarjeta fue modificada por otra operación; vuelva a intentarlo");
   }
 }
 

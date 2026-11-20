@@ -76,6 +76,18 @@ describe("EstadoPremioDisponible", () => {
   });
 });
 
+describe("nombreAnterior (para guardar una tarjeta bloqueada)", () => {
+  it("Activa y PremioDisponible no tienen estado anterior", () => {
+    expect(new EstadoActiva().nombreAnterior).toBeNull();
+    expect(new EstadoPremioDisponible().nombreAnterior).toBeNull();
+  });
+
+  it("Bloqueada devuelve el nombre del estado al que volverá", () => {
+    expect(new EstadoActiva().bloquear().nombreAnterior).toBe("activa");
+    expect(new EstadoPremioDisponible().bloquear().nombreAnterior).toBe("premio_disponible");
+  });
+});
+
 describe("EstadoBloqueada", () => {
   it("sellar lanza TarjetaBloqueadaError", () => {
     const bloqueada = new EstadoActiva().bloquear();

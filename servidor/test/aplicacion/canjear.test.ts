@@ -36,7 +36,7 @@ async function armar(sellos: number, estado: EstadoTarjeta, recompensa: Recompen
   return { caso, tarjetas, canjes, publicador };
 }
 
-const entrada = { tarjetaId: "t1" };
+const entrada = { token: "tk" };
 
 describe("CanjearPremio", () => {
   it("con 10 sellos entrega el premio, deja 0 y vuelve a Activa", async () => {
@@ -104,6 +104,6 @@ describe("CanjearPremio: errores (no dejan nada a medias)", () => {
 
   it("tarjeta inexistente", async () => {
     const { caso } = await armar(10, new EstadoPremioDisponible());
-    await expect(caso.ejecutar({ tarjetaId: "nada" })).rejects.toThrow(TarjetaNoEncontradaError);
+    await expect(caso.ejecutar({ token: "nada" })).rejects.toThrow(TarjetaNoEncontradaError);
   });
 });

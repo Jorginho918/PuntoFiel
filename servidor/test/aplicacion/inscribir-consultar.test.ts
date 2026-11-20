@@ -122,14 +122,14 @@ describe("InscribirCliente: tarjeta digital (Factory Method)", () => {
 describe("ConsultarTarjeta", () => {
   it("devuelve sellos, estado e historial", async () => {
     const { inscribir, consultar, movimientos } = armar();
-    const { tarjetaId, clienteId } = await inscribir.ejecutar({
+    const { tarjetaId, clienteId, token } = await inscribir.ejecutar({
       nombre: "Ana",
       telefono: "300",
       autorizaDatos: true,
     });
     await movimientos.guardar(new MovimientoSello("m1", tarjetaId, 1, AHORA, "qr_dinamico"));
 
-    const r = await consultar.ejecutar({ tarjetaId });
+    const r = await consultar.ejecutar({ token });
 
     expect(r).toEqual({
       tarjetaId,
@@ -143,7 +143,7 @@ describe("ConsultarTarjeta", () => {
 
   it("lanza TarjetaNoEncontradaError si no existe", async () => {
     const { consultar } = armar();
-    await expect(consultar.ejecutar({ tarjetaId: "nada" })).rejects.toThrow(
+    await expect(consultar.ejecutar({ token: "nada" })).rejects.toThrow(
       TarjetaNoEncontradaError,
     );
   });

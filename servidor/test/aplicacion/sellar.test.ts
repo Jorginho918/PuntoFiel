@@ -43,6 +43,7 @@ async function armar(o: Opciones = {}) {
   const movimientos = new MemoriaRepositorioMovimientos();
   const publicador = new PublicadorEspia();
   const reloj = new RelojFijo(o.fecha ?? MIERCOLES_10AM);
+  const lector = new LectorFalso(["QR-OK", "QR-2", "QR-3", "QR-4"]);
 
   await clientes.guardar(new Cliente("c1", "Ana", "300", MIERCOLES_10AM, o.fechaNacimiento));
   await tarjetas.guardar(
@@ -50,7 +51,7 @@ async function armar(o: Opciones = {}) {
   );
 
   const caso = new SellarTarjeta({
-    lector: new LectorFalso(["QR-OK"]),
+    lector,
     tarjetas,
     clientes,
     movimientos,
@@ -65,10 +66,10 @@ async function armar(o: Opciones = {}) {
     publicador,
     generador: new GeneradorSecuencial(),
   });
-  return { caso, tarjetas, movimientos, publicador, reloj };
+  return { caso, tarjetas, movimientos, publicador, reloj, lector };
 }
 
-const entrada = { tarjetaId: "t1", codigo: "QR-OK" };
+const entrada = { token: "tk", codigo: "QR-OK" };
 
 describe("SellarTarjeta: reglas de sellos (Strategy)", () => {
   it("un día normal suma 1 sello", async () => {
@@ -142,19 +143,19 @@ describe("SellarTarjeta: errores (no dejan nada a medias)", () => {
 
   it("código inválido", async () => {
     const ctx = await armar();
-    await expect(ctx.caso.ejecutar({ tarjetaId: "t1", codigo: "FALSO" })).rejects.toThrow(CodigoInvalidoError);
+    await expect(ctx.caso.ejecutar({ token: "tk", codigo: "FALSO" })).rejects.toThrow(CodigoInvalidoError);
     await nadaCambio(ctx);
   });
 
   it("tarjeta inexistente", async () => {
     const { caso } = await armar();
-    await expect(caso.ejecutar({ tarjetaId: "nada", codigo: "QR-OK" })).rejects.toThrow(TarjetaNoEncontradaError);
+    await expect(caso.ejecutar({ token: "nada", codigo: "QR-OK" })).rejects.toThrow(TarjetaNoEncontradaError);
   });
 
   it("cliente inexistente", async () => {
     const ctx = await armar();
     await ctx.tarjetas.guardar(new Tarjeta("t2", "huerfano", "tk2", 0, new EstadoActiva()));
-    await expect(ctx.caso.ejecutar({ tarjetaId: "t2", codigo: "QR-OK" })).rejects.toThrow(ClienteNoEncontradoError);
+    await expect(ctx.caso.ejecutar({ token: "tk2", codigo: "QR-OK" })).rejects.toThrow(ClienteNoEncontradoError);
   });
 
   it("tarjeta bloqueada", async () => {
@@ -167,6 +168,37 @@ describe("SellarTarjeta: errores (no dejan nada a medias)", () => {
     const ctx = await armar({ fecha: new Date("2026-11-26T04:00:00Z") }); // 23:00 en Colombia
     await expect(ctx.caso.ejecutar(entrada)).rejects.toThrow(FueraDeHorarioError);
     await nadaCambio(ctx);
+  });
+});
+
+describe("SellarTarjeta: el código de uso único solo se gasta si el sello es válido", () => {
+  it("un sello exitoso gasta el código", async () => {
+    const { caso, lector } = await armar();
+    await caso.ejecutar(entrada);
+    expect(lector.fueConsumido("QR-OK")).toBe(true);
+  });
+
+  it("una tarjeta bloqueada no gasta el código", async () => {
+    const { caso, lector } = await armar({ estado: new EstadoActiva().bloquear() });
+    await expect(caso.ejecutar(entrada)).rejects.toThrow(TarjetaBloqueadaError);
+    expect(lector.fueConsumido("QR-OK")).toBe(false);
+  });
+
+  it("un rechazo antitrampa no gasta el código", async () => {
+    const { caso, reloj, lector } = await armar();
+    await caso.ejecutar(entrada);
+    reloj.avanzarMinutos(5);
+    await expect(caso.ejecutar({ token: "tk", codigo: "QR-2" })).rejects.toThrow(SelloDemasiadoProntoError);
+    expect(lector.fueConsumido("QR-2")).toBe(false);
+  });
+
+  it("el mismo código no sirve para dos tarjetas distintas", async () => {
+    const ctx = await armar();
+    await ctx.tarjetas.guardar(new Tarjeta("t2", "c1", "tk2", 0, new EstadoActiva()));
+    await ctx.caso.ejecutar(entrada);
+
+    await expect(ctx.caso.ejecutar({ token: "tk2", codigo: "QR-OK" })).rejects.toThrow(CodigoInvalidoError);
+    expect((await ctx.tarjetas.buscarPorId("t2"))?.sellos).toBe(0);
   });
 });
 
@@ -187,16 +219,16 @@ describe("SellarTarjeta: antitrampa", () => {
     const ctx = await armar();
     await ctx.caso.ejecutar(entrada);
     ctx.reloj.avanzarMinutos(11);
-    expect((await ctx.caso.ejecutar(entrada)).sellos).toBe(2);
+    expect((await ctx.caso.ejecutar({ token: "tk", codigo: "QR-2" })).sellos).toBe(2);
   });
 
-  it("el cuarto sello del día se rechaza", async () => {
+  it("el cuarto sello del día se rechaza (cada sello usa un código nuevo)", async () => {
     const ctx = await armar();
-    for (let i = 0; i < 3; i++) {
-      await ctx.caso.ejecutar(entrada);
+    for (const codigo of ["QR-OK", "QR-2", "QR-3"]) {
+      await ctx.caso.ejecutar({ token: "tk", codigo });
       ctx.reloj.avanzarMinutos(11);
     }
-    await expect(ctx.caso.ejecutar(entrada)).rejects.toThrow(LimiteDiarioError);
+    await expect(ctx.caso.ejecutar({ token: "tk", codigo: "QR-4" })).rejects.toThrow(LimiteDiarioError);
     expect((await ctx.tarjetas.buscarPorId("t1"))?.sellos).toBe(3);
   });
 });

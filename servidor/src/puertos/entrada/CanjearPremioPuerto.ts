@@ -1,7 +1,8 @@
 import type { CasoDeUso } from "./CasoDeUso";
 
 export interface CanjearPremioEntrada {
-  readonly tarjetaId: string;
+  /** Token secreto de la tarjeta (el cajero lo escanea del celular del cliente). */
+  readonly token: string;
 }
 
 export interface CanjearPremioSalida {

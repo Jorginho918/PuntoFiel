@@ -6,8 +6,11 @@ import type { ReglaSellos } from "./ReglaSellos";
 export class EstadoBloqueada extends EstadoTarjeta {
   readonly nombre = "bloqueada";
 
+  readonly nombreAnterior: string;
+
   constructor(private readonly anterior: EstadoTarjeta) {
     super();
+    this.nombreAnterior = anterior.nombre;
   }
 
   override sellar(_sellos: number, _regla: ReglaSellos): TransicionTarjeta {

@@ -40,8 +40,8 @@ export class SellarTarjeta implements SellarTarjetaPuerto {
   async ejecutar(entrada: SellarTarjetaEntrada): Promise<SellarTarjetaSalida> {
     const lectura = await this.d.lector.verificar(entrada.codigo);
 
-    const tarjeta = await this.d.tarjetas.buscarPorId(entrada.tarjetaId);
-    if (tarjeta === null) throw new TarjetaNoEncontradaError(entrada.tarjetaId);
+    const tarjeta = await this.d.tarjetas.buscarPorToken(entrada.token);
+    if (tarjeta === null) throw new TarjetaNoEncontradaError();
 
     const cliente = await this.d.clientes.buscarPorId(tarjeta.clienteId);
     if (cliente === null) throw new ClienteNoEncontradoError(tarjeta.clienteId);
@@ -54,6 +54,8 @@ export class SellarTarjeta implements SellarTarjetaPuerto {
     tarjeta.sellar(regla); // lanza si la tarjeta está bloqueada
     this.d.politica.verificar(await this.d.movimientos.listarPorTarjeta(tarjeta.id), ahora);
 
+    // Recién ahora el sello es válido: solo entonces se gasta el código de uso único.
+    await this.d.lector.consumir(lectura);
     await this.d.tarjetas.guardar(tarjeta);
     await this.d.movimientos.guardar(
       new MovimientoSello(this.d.generador.nuevoId(), tarjeta.id, regla.cantidad(), ahora, lectura.origen),

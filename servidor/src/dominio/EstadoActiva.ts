@@ -7,6 +7,7 @@ import type { ReglaSellos } from "./ReglaSellos";
 
 export class EstadoActiva extends EstadoTarjeta {
   readonly nombre = "activa";
+  readonly nombreAnterior = null;
 
   override sellar(sellos: number, regla: ReglaSellos): TransicionTarjeta {
     const total = sellos + regla.cantidad();

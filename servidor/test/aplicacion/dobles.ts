@@ -37,12 +37,23 @@ export class RegistroErroresEspia implements RegistroErrores {
   }
 }
 
-/** Lector que acepta solo los códigos indicados. */
+/** Lector que acepta solo los códigos indicados y los gasta una sola vez. */
 export class LectorFalso implements LectorCodigo {
+  private readonly usados = new Set<string>();
+
   constructor(private readonly validos: readonly string[] = ["QR-OK"]) {}
 
   async verificar(codigo: string): Promise<LecturaCodigo> {
     if (!this.validos.includes(codigo)) throw new CodigoInvalidoError();
-    return { origen: "qr_dinamico" };
+    return { origen: "qr_dinamico", identificador: codigo, venceEn: new Date("2099-01-01T00:00:00Z") };
+  }
+
+  async consumir(lectura: LecturaCodigo): Promise<void> {
+    if (this.usados.has(lectura.identificador)) throw new CodigoInvalidoError();
+    this.usados.add(lectura.identificador);
+  }
+
+  fueConsumido(codigo: string): boolean {
+    return this.usados.has(codigo);
   }
 }
