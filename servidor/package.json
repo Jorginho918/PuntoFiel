@@ -7,7 +7,14 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "test:supabase": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run test/contrato",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --sourcemap --outfile=dist/main.js",
+    "start": "node --enable-source-maps dist/main.js",
+    "dev": "npm run build && node --env-file-if-exists=.env --enable-source-maps dist/main.js"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "license": "UNLICENSED",
   "devDependencies": {
