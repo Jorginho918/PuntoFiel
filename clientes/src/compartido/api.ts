@@ -46,6 +46,21 @@ export interface RespuestaCodigo {
   readonly venceEn: string;
 }
 
+export interface RespuestaResumen {
+  /** Día de "hoy" en hora de Colombia (AAAA-MM-DD). */
+  readonly fecha: string;
+  readonly clientes: { readonly totales: number; readonly nuevosHoy: number };
+  readonly hoy: { readonly sellos: number; readonly visitas: number; readonly canjes: number };
+  readonly canjesTotales: number;
+  readonly premiosPendientes: number;
+  readonly ultimosCanjes: readonly {
+    readonly nombreCliente: string;
+    readonly recompensa: string;
+    /** Fecha ISO. */
+    readonly fecha: string;
+  }[];
+}
+
 /** El servidor respondió con un error (400, 401, 404, 429...). */
 export class ErrorDeApi extends Error {
   constructor(
@@ -72,20 +87,23 @@ export interface ClienteApi {
   sellar(token: string, codigo: string): Promise<RespuestaSello>;
   canjear(token: string, claveCaja: string): Promise<RespuestaCanje>;
   generarCodigo(claveCaja: string): Promise<RespuestaCodigo>;
+  resumenPanel(claveDueno: string): Promise<RespuestaResumen>;
 }
 
 interface Opciones {
   readonly cuerpo?: unknown;
   readonly claveCaja?: string;
+  readonly claveDueno?: string;
 }
 
 export function crearClienteApi(baseUrl: string, fetchFn: typeof fetch = (...args) => fetch(...args)): ClienteApi {
   const base = baseUrl.replace(/\/+$/, "");
 
-  async function pedir<T>(metodo: string, ruta: string, { cuerpo, claveCaja }: Opciones = {}): Promise<T> {
+  async function pedir<T>(metodo: string, ruta: string, { cuerpo, claveCaja, claveDueno }: Opciones = {}): Promise<T> {
     const encabezados: Record<string, string> = {};
     if (cuerpo !== undefined) encabezados["content-type"] = "application/json";
     if (claveCaja !== undefined) encabezados["x-clave-caja"] = claveCaja;
+    if (claveDueno !== undefined) encabezados["x-clave-dueno"] = claveDueno;
 
     let respuesta: Response;
     try {
@@ -113,6 +131,7 @@ export function crearClienteApi(baseUrl: string, fetchFn: typeof fetch = (...arg
     sellar: (token, codigo) => pedir("POST", "/sellos", { cuerpo: { token, codigo } }),
     canjear: (token, claveCaja) => pedir("POST", "/canjes", { cuerpo: { token }, claveCaja }),
     generarCodigo: (claveCaja) => pedir("GET", "/caja/qr", { claveCaja }),
+    resumenPanel: (claveDueno) => pedir("GET", "/panel/resumen", { claveDueno }),
   };
 }
 

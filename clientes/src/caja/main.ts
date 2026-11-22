@@ -5,13 +5,14 @@ import { el, mostrar } from "../compartido/dom";
 import { mensajeDeError } from "../compartido/mensajes";
 import { crearPanelDeCanje } from "./canje";
 import { iniciarQrDeCaja } from "./qrDeCaja";
-import { almacenDeSesion, guardarClave, leerClave, olvidarClave } from "./sesion";
+import { almacenDeSesion, crearSesionDeClave } from "../compartido/sesionClave";
 
 const raiz = document.getElementById("app");
 if (raiz === null) throw new Error("Falta el elemento #app en la página");
 
 const api = crearClienteApi(API_URL);
 const almacen = almacenDeSesion();
+const sesion = crearSesionDeClave("claveCaja");
 let detenerQr: (() => void) | undefined;
 
 document.title = `Caja · ${NOMBRE_NEGOCIO}`;
@@ -35,7 +36,7 @@ function pantallaEntrar(aviso = ""): void {
     try {
       // La clave se valida pidiendo un código de verdad: si es incorrecta, el servidor responde 401.
       await api.generarCodigo(clave.value);
-      guardarClave(almacen, clave.value);
+      sesion.guardar(almacen, clave.value);
       arrancar();
     } catch (error) {
       mensaje.textContent = error instanceof ErrorDeApi && error.estado === 401 ? "La clave no es correcta." : mensajeDeError(error);
@@ -62,7 +63,7 @@ function pantallaCaja(clave: string): void {
   const aviso = el("p", { class: "mensaje error", role: "status" });
 
   const salir = () => {
-    olvidarClave(almacen);
+    sesion.olvidar(almacen);
     pantallaEntrar();
   };
 
@@ -82,7 +83,7 @@ function pantallaCaja(clave: string): void {
         aviso,
         el("p", { class: "suave" }, "El código cambia solo cada pocos segundos. Cada cliente debe escanear el que ve en ese momento."),
       ),
-      crearPanelDeCanje({ api, clave, alClaveInvalida: () => { olvidarClave(almacen); pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla."); } }),
+      crearPanelDeCanje({ api, clave, alClaveInvalida: () => { sesion.olvidar(almacen); pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla."); } }),
     ),
     el("p", { class: "pie" }, el("button", { type: "button", class: "enlace", onClick: salir }, "Cerrar caja")),
   );
@@ -96,14 +97,14 @@ function pantallaCaja(clave: string): void {
     barra,
     aviso,
     alClaveInvalida: () => {
-      olvidarClave(almacen);
+      sesion.olvidar(almacen);
       pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla.");
     },
   });
 }
 
 function arrancar(): void {
-  const clave = leerClave(almacen);
+  const clave = sesion.leer(almacen);
   if (clave === null) pantallaEntrar();
   else pantallaCaja(clave);
 }

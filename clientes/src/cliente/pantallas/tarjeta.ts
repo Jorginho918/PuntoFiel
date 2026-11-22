@@ -1,6 +1,7 @@
 import { ErrorDeApi, type RespuestaTarjeta } from "../../compartido/api";
 import { el, mostrar } from "../../compartido/dom";
 import { etiquetaDelEstado } from "../../compartido/estados";
+import { formatearFechaHora } from "../../compartido/formato";
 import { mensajeDeError } from "../../compartido/mensajes";
 import { dibujarQR } from "../../compartido/qr";
 import { olvidarToken } from "../../compartido/token";
@@ -8,12 +9,6 @@ import type { Contexto } from "../contexto";
 import { encabezado } from "./encabezado";
 
 const ACTUALIZAR_CADA_MS = 15_000;
-
-const formatoFecha = new Intl.DateTimeFormat("es-CO", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "America/Bogota",
-});
 
 /** La tarjeta del cliente: sellos, estado, QR para canjear e historial. Se actualiza sola. */
 export function pantallaTarjeta(c: Contexto, token: string): void {
@@ -95,7 +90,7 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
               "ul",
               { class: "historial" },
               ...[...t.historial].reverse().slice(0, 10).map((m) =>
-                el("li", {}, el("span", {}, `+${m.cantidad} ${m.cantidad === 1 ? "sello" : "sellos"}`), el("span", { class: "suave" }, formatoFecha.format(new Date(m.fecha)))),
+                el("li", {}, el("span", {}, `+${m.cantidad} ${m.cantidad === 1 ? "sello" : "sellos"}`), el("span", { class: "suave" }, formatearFechaHora(m.fecha))),
               ),
             ),
       ),

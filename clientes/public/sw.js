@@ -1,6 +1,6 @@
 // Service worker de la tarjeta del cliente.
 // - La API (otro origen) nunca se cachea: los sellos siempre se piden al servidor.
-// - La caja (/caja) siempre va a la red.
+// - La caja (/caja) y el panel (/panel) siempre van a la red.
 // - La página va primero a la red y, sin internet, muestra la última copia guardada.
 // - Los archivos con nombre único (/assets/...) se guardan la primera vez y se reutilizan.
 const CACHE = "puntofiel-v1";
@@ -29,7 +29,7 @@ self.addEventListener("fetch", (evento) => {
 
   const url = new URL(peticion.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/caja")) return;
+  if (url.pathname.startsWith("/caja") || url.pathname.startsWith("/panel")) return;
 
   if (peticion.mode === "navigate") {
     evento.respondWith(

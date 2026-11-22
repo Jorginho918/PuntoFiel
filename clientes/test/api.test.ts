@@ -62,6 +62,14 @@ describe("crearClienteApi: las peticiones", () => {
     expect(llamadas[1]?.encabezados["x-clave-caja"]).toBe("mi-clave");
   });
 
+  it("resumenPanel hace GET /panel/resumen con la clave del dueño en X-Clave-Dueno (no en la de la caja)", async () => {
+    const { fn, llamadas } = fetchFalso({ cuerpo: { fecha: "2026-11-25" } });
+    await crearClienteApi(BASE, fn).resumenPanel("clave-del-dueno");
+    expect(llamadas[0]).toMatchObject({ url: `${BASE}/panel/resumen`, metodo: "GET" });
+    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBe("clave-del-dueno");
+    expect(llamadas[0]?.encabezados["x-clave-caja"]).toBeUndefined();
+  });
+
   it("ignora la barra final de la dirección base", async () => {
     const { fn, llamadas } = fetchFalso();
     await crearClienteApi(`${BASE}/`, fn).consultar("t");
