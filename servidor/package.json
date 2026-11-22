@@ -8,6 +8,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:supabase": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run test/contrato",
+    "humo": "node scripts/humo.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --sourcemap --outfile=dist/main.js",
     "start": "node --enable-source-maps dist/main.js",

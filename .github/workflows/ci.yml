@@ -1,0 +1,46 @@
+# Integración continua: en cada push y pull request corre las pruebas y el build del servidor y de las webs.
+# No usa ningún secreto: las pruebas contra Supabase se omiten solas (faltan SUPABASE_URL y SUPABASE_SERVICE_KEY).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  servidor:
+    name: Servidor (pruebas y build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: servidor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: servidor/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  clientes:
+    name: Webs (pruebas y build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clientes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clientes/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

@@ -1,0 +1,37 @@
+# PuntoFiel · API en Render (plan gratis). Se usa con: Render > New > Blueprint > este repositorio.
+# Guía completa: docs/02-despliegue.md
+#
+# Los valores marcados "sync: false" Render los pide al crear el servicio: NUNCA se escriben aquí.
+services:
+  - type: web
+    name: puntofiel-api
+    runtime: node
+    region: ohio # la más cercana a Colombia entre las de Render
+    plan: free
+    rootDir: servidor
+    # --include=dev: el build necesita TypeScript y esbuild, que son dependencias de desarrollo.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /salud
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PERSISTENCIA
+        value: supabase
+      # Render lo genera al azar y nadie lo ve ni lo escribe: firma los QR de la caja.
+      - key: SECRETO_QR
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: CLAVE_CAJA
+        sync: false
+      - key: CLAVE_DUENO
+        sync: false
+      # Dirección exacta de la web en Cloudflare Pages, con https y sin barra final.
+      - key: ORIGENES_PERMITIDOS
+        sync: false
+      - key: URL_BASE_WEB
+        sync: false
