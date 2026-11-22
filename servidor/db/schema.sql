@@ -63,6 +63,12 @@ alter table canjes             enable row level security;
 alter table tarjetas_digitales enable row level security;
 alter table codigos_usados     enable row level security;
 
+-- La clave de servicio (service_role) es la ÚNICA que usa la API. Se le dan permisos de forma explícita
+-- porque un proyecto nuevo puede venir con "Grant API access to new tables automatically" apagado.
+-- La clave pública (anon) y los usuarios autenticados NO reciben ningún permiso sobre estas tablas.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+
 -- Mantenimiento opcional: borrar códigos que ya vencieron (no se pueden volver a usar).
 --   delete from codigos_usados where vence_en < now();
 -- Limpiar los datos que dejan las pruebas de contrato (solo en un proyecto de pruebas):
