@@ -25,6 +25,14 @@ export function aMomentoLocal(fecha: Date): MomentoLocal {
   };
 }
 
+/** Instante (en UTC) en que empezó el día de Colombia al que pertenece `fecha`. El día dura 24 h: no hay horario de verano. */
+export function inicioDelDia(fecha: Date): Date {
+  const m = aMomentoLocal(fecha);
+  return new Date(Date.UTC(m.anio, m.mes - 1, m.dia) - DESFASE_NEGOCIO_MINUTOS * 60_000);
+}
+
+export const MILISEGUNDOS_POR_DIA = 24 * 60 * 60_000;
+
 export function mismoDia(a: MomentoLocal, b: MomentoLocal): boolean {
   return a.anio === b.anio && a.mes === b.mes && a.dia === b.dia;
 }

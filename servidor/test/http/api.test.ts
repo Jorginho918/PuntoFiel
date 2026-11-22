@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { EstadoActiva } from "../../src/dominio/EstadoActiva";
 import { EstadoPremioDisponible } from "../../src/dominio/EstadoPremioDisponible";
 import { Tarjeta } from "../../src/dominio/Tarjeta";
-import { CLAVE_CAJA, montarApi, ORIGEN_PERMITIDO } from "./montarApi";
+import { crearApp, type CasosDeUso } from "../../src/adaptadores/http/crearApp";
+import { RegistroErroresEspia } from "../aplicacion/dobles";
+import { CLAVE_CAJA, CLAVE_DUENO, montarApi, ORIGEN_PERMITIDO } from "./montarApi";
 
 type Api = Awaited<ReturnType<typeof montarApi>>;
 let api: Api;
@@ -202,6 +204,71 @@ describe("POST /canjes (solo la caja)", () => {
     const { token } = await inscribir(api);
     const r = await api.llamar("POST", "/canjes", { token }, conClave);
     expect([r.estado, r.cuerpo.error.tipo]).toEqual([409, "PremioNoDisponibleError"]);
+  });
+});
+
+describe("GET /panel/resumen (solo el dueño)", () => {
+  const conClaveDueno = { "x-clave-dueno": CLAVE_DUENO };
+
+  it("sin clave devuelve 401", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/panel/resumen");
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([401, "NoAutorizadoError"]);
+  });
+
+  it("la clave de la caja NO sirve: el cajero no ve el panel", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/panel/resumen", undefined, conClave);
+    expect(r.estado).toBe(401);
+  });
+
+  it("con la clave del dueño devuelve el resumen, sin guardarse en caché", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/panel/resumen", undefined, conClaveDueno);
+    expect(r.estado).toBe(200);
+    expect(r.encabezados.get("cache-control")).toBe("no-store");
+    expect(r.cuerpo).toEqual({
+      fecha: "2026-11-25",
+      clientes: { totales: 0, nuevosHoy: 0 },
+      hoy: { sellos: 0, visitas: 0, canjes: 0 },
+      canjesTotales: 0,
+      premiosPendientes: 0,
+      ultimosCanjes: [],
+    });
+  });
+
+  it("refleja lo que pasó de verdad: una inscripción, un sello y un canje", async () => {
+    api = await montarApi();
+    const { tarjetaId, clienteId, token } = await inscribir(api);
+    await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
+    await api.tarjetas.guardar(new Tarjeta(tarjetaId, clienteId, token, 10, new EstadoPremioDisponible()));
+
+    const antes = (await api.llamar("GET", "/panel/resumen", undefined, conClaveDueno)).cuerpo;
+    expect(antes).toMatchObject({
+      clientes: { totales: 1, nuevosHoy: 1 },
+      hoy: { sellos: 1, visitas: 1, canjes: 0 },
+      premiosPendientes: 1,
+    });
+
+    await api.llamar("POST", "/canjes", { token }, conClave);
+    const despues = (await api.llamar("GET", "/panel/resumen", undefined, conClaveDueno)).cuerpo;
+    expect(despues).toMatchObject({ hoy: { canjes: 1 }, canjesTotales: 1, premiosPendientes: 0 });
+    expect(despues.ultimosCanjes).toEqual([
+      { nombreCliente: "Ana", recompensa: "Café gratis", fecha: "2026-11-25T15:00:00.000Z" },
+    ]);
+  });
+});
+
+describe("configuración de las claves", () => {
+  const casos = {} as unknown as CasosDeUso;
+  const base = { origenesPermitidos: [], registro: new RegistroErroresEspia() };
+
+  it("la clave del dueño debe ser distinta a la de la caja", () => {
+    expect(() => crearApp(casos, { ...base, claveCaja: CLAVE_CAJA, claveDueno: CLAVE_CAJA })).toThrow(/distinta/);
+  });
+
+  it("la clave del dueño no puede ser corta", () => {
+    expect(() => crearApp(casos, { ...base, claveCaja: CLAVE_CAJA, claveDueno: "corta" })).toThrow(/dueño/);
   });
 });
 

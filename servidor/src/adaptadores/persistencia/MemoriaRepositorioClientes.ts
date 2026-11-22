@@ -12,4 +12,9 @@ export class MemoriaRepositorioClientes implements RepositorioClientes {
   async buscarPorId(id: string): Promise<Cliente | null> {
     return this.clientes.get(id) ?? null;
   }
+
+  /** Solo para el resumen en memoria: el puerto de clientes no lista. */
+  todos(): readonly Cliente[] {
+    return [...this.clientes.values()];
+  }
 }

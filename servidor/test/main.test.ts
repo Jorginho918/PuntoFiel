@@ -10,6 +10,7 @@ const ENTORNO_BASE: Entorno = {
   PERSISTENCIA: "memoria",
   SECRETO_QR: "secreto-de-prueba-de-al-menos-32-caracteres",
   CLAVE_CAJA: "clave-de-la-caja-1234",
+  CLAVE_DUENO: "clave-del-dueno-5678",
   ORIGENES_PERMITIDOS: "https://puntofiel.pages.dev, http://localhost:5173",
 };
 
@@ -37,8 +38,8 @@ async function levantar(entorno: Entorno = ENTORNO_BASE) {
 }
 
 describe("componerSistema: recorrido completo con persistencia en memoria", () => {
-  it("inscribe, genera el QR, sella, consulta y el panel cuenta el sello", async () => {
-    const { sistema, pedir } = await levantar();
+  it("inscribe, genera el QR, sella, consulta y el panel del dueño cuenta el sello", async () => {
+    const { pedir } = await levantar();
 
     const alta = await pedir("POST", "/clientes", { nombre: "Ana", telefono: "300", autorizaDatos: true });
     expect(alta.estado).toBe(201);
@@ -51,7 +52,9 @@ describe("componerSistema: recorrido completo con persistencia en memoria", () =
 
     const tarjeta = await pedir("GET", `/tarjetas/${alta.cuerpo.token}`);
     expect([tarjeta.estado, tarjeta.cuerpo.sellos]).toEqual([200, 1]);
-    expect(sistema.panel.sellosDelDia(MIERCOLES_10AM)).toBe(1);
+    const panel = await pedir("GET", "/panel/resumen", undefined, { "x-clave-dueno": ENTORNO_BASE.CLAVE_DUENO as string });
+    expect(panel.estado).toBe(200);
+    expect(panel.cuerpo).toMatchObject({ clientes: { totales: 1, nuevosHoy: 1 }, hoy: { sellos: 1, visitas: 1 } });
   });
 
   it("los límites vienen del entorno: con horario de 12 a 20 el sello de las 10:00 se rechaza", async () => {
@@ -72,8 +75,12 @@ describe("componerSistema: recorrido completo con persistencia en memoria", () =
 });
 
 describe("componerSistema: configuración incorrecta falla al arrancar, con un mensaje claro", () => {
-  it.each(["SECRETO_QR", "CLAVE_CAJA"])("falta %s", (nombre) => {
+  it.each(["SECRETO_QR", "CLAVE_CAJA", "CLAVE_DUENO"])("falta %s", (nombre) => {
     expect(() => componerSistema({ ...ENTORNO_BASE, [nombre]: undefined })).toThrow(`Falta la variable de entorno ${nombre}`);
+  });
+
+  it("la clave del dueño no puede ser igual a la de la caja", () => {
+    expect(() => componerSistema({ ...ENTORNO_BASE, CLAVE_DUENO: ENTORNO_BASE.CLAVE_CAJA })).toThrow(/distinta/);
   });
 
   it("PERSISTENCIA desconocida", () => {

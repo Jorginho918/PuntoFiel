@@ -11,4 +11,9 @@ export class MemoriaRepositorioMovimientos implements RepositorioMovimientos {
   async listarPorTarjeta(tarjetaId: string): Promise<MovimientoSello[]> {
     return this.movimientos.filter((m) => m.tarjetaId === tarjetaId);
   }
+
+  /** Solo para el resumen en memoria. */
+  todos(): readonly MovimientoSello[] {
+    return this.movimientos;
+  }
 }

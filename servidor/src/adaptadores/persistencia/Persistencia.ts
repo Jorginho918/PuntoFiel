@@ -1,3 +1,4 @@
+import type { ConsultaResumen } from "../../puertos/salida/ConsultaResumen";
 import type { RepositorioCanjes } from "../../puertos/salida/RepositorioCanjes";
 import type { RepositorioClientes } from "../../puertos/salida/RepositorioClientes";
 import type { RepositorioCodigosUsados } from "../../puertos/salida/RepositorioCodigosUsados";
@@ -13,4 +14,6 @@ export interface Persistencia {
   readonly canjes: RepositorioCanjes;
   readonly digitales: RepositorioTarjetasDigitales;
   readonly usados: RepositorioCodigosUsados;
+  /** Lectura para el panel del dueño. */
+  readonly resumen: ConsultaResumen;
 }

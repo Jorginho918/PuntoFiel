@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { PublicadorEnMemoria } from "../../src/adaptadores/notificaciones/PublicadorEnMemoria";
 import { QRDinamicoFirmado } from "../../src/adaptadores/lectores/QRDinamicoFirmado";
 import { crearApp, type CasosDeUso } from "../../src/adaptadores/http/crearApp";
+import { MemoriaConsultaResumen } from "../../src/adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioClientes } from "../../src/adaptadores/persistencia/MemoriaRepositorioClientes";
 import { MemoriaRepositorioCanjes } from "../../src/adaptadores/persistencia/MemoriaRepositorioCanjes";
 import { MemoriaRepositorioCodigosUsados } from "../../src/adaptadores/persistencia/MemoriaRepositorioCodigosUsados";
@@ -12,6 +13,7 @@ import { MemoriaRepositorioTarjetasDigitales } from "../../src/adaptadores/persi
 import { RelojFijo } from "../../src/adaptadores/reloj/RelojFijo";
 import { FabricaPWA } from "../../src/adaptadores/tarjetas/FabricaPWA";
 import { CanjearPremio } from "../../src/aplicacion/CanjearPremio";
+import { ConsultarResumenPanel } from "../../src/aplicacion/ConsultarResumenPanel";
 import { ConsultarTarjeta } from "../../src/aplicacion/ConsultarTarjeta";
 import { GenerarCodigoCaja } from "../../src/aplicacion/GenerarCodigoCaja";
 import { InscribirCliente } from "../../src/aplicacion/InscribirCliente";
@@ -26,6 +28,7 @@ import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { GeneradorSecuencial, RegistroErroresEspia } from "../aplicacion/dobles";
 
 export const CLAVE_CAJA = "clave-de-la-caja-1234";
+export const CLAVE_DUENO = "clave-del-dueno-5678";
 export const ORIGEN_PERMITIDO = "https://puntofiel.pages.dev";
 const MIERCOLES_10AM = new Date("2026-11-25T15:00:00Z");
 
@@ -34,6 +37,7 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
   const tarjetas = new MemoriaRepositorioTarjetas();
   const clientes = new MemoriaRepositorioClientes();
   const movimientos = new MemoriaRepositorioMovimientos();
+  const canjes = new MemoriaRepositorioCanjes();
   const reloj = new RelojFijo(MIERCOLES_10AM);
   const generador = new GeneradorSecuencial();
   const registro = new RegistroErroresEspia();
@@ -64,16 +68,25 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
     }),
     canjear: new CanjearPremio({
       tarjetas,
-      canjes: new MemoriaRepositorioCanjes(),
+      canjes,
       recompensa: new ProductoGratis("Café"),
       reloj,
       publicador,
       generador,
     }),
+    resumenPanel: new ConsultarResumenPanel({
+      resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
+      reloj,
+    }),
     ...sobrescribir,
   };
 
-  const app = crearApp(casos, { claveCaja: CLAVE_CAJA, origenesPermitidos: [ORIGEN_PERMITIDO], registro });
+  const app = crearApp(casos, {
+    claveCaja: CLAVE_CAJA,
+    claveDueno: CLAVE_DUENO,
+    origenesPermitidos: [ORIGEN_PERMITIDO],
+    registro,
+  });
   const servidor: Server = await new Promise((resolver) => {
     const s = app.listen(0, "127.0.0.1", () => resolver(s));
   });

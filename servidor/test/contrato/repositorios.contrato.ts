@@ -4,9 +4,11 @@ import { Canje } from "../../src/dominio/Canje";
 import { Cliente } from "../../src/dominio/Cliente";
 import { ConflictoDeConcurrenciaError } from "../../src/dominio/errores";
 import { EstadoActiva } from "../../src/dominio/EstadoActiva";
+import { EstadoPremioDisponible } from "../../src/dominio/EstadoPremioDisponible";
 import { MovimientoSello } from "../../src/dominio/MovimientoSello";
 import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { Tarjeta } from "../../src/dominio/Tarjeta";
+import type { ConsultaResumen } from "../../src/puertos/salida/ConsultaResumen";
 import type { RepositorioCanjes } from "../../src/puertos/salida/RepositorioCanjes";
 import type { RepositorioClientes } from "../../src/puertos/salida/RepositorioClientes";
 import type { RepositorioCodigosUsados } from "../../src/puertos/salida/RepositorioCodigosUsados";
@@ -21,6 +23,7 @@ export interface Repositorios {
   readonly canjes: RepositorioCanjes;
   readonly digitales: RepositorioTarjetasDigitales;
   readonly usados: RepositorioCodigosUsados;
+  readonly resumen: ConsultaResumen;
 }
 
 const normal = new SelloNormal();
@@ -174,6 +177,78 @@ export function contratoRepositorios(nombre: string, crear: () => Promise<Reposi
         expect(await r.digitales.buscarTipo(tarjeta.id)).toBe("pwa");
         await r.digitales.guardar(tarjeta.id, "google_wallet");
         expect(await r.digitales.buscarTipo(tarjeta.id)).toBe("google_wallet");
+      });
+    });
+
+    describe("resumen del panel", () => {
+      // Ventana de un día en 2031: nada más la usa. Los totales globales se comparan por diferencias.
+      const DESDE = new Date("2031-03-10T05:00:00Z");
+      const HASTA = new Date("2031-03-11T05:00:00Z");
+      const dentro = (minutos: number) => new Date(DESDE.getTime() + (60 + minutos) * 60_000);
+      const FUERA = new Date(DESDE.getTime() - 3_600_000);
+
+      async function nuevoCliente(autorizado: Date, nombre = "Ana") {
+        const cliente = new Cliente(`c-${randomUUID()}`, nombre, "300", autorizado);
+        await r.clientes.guardar(cliente);
+        return cliente;
+      }
+
+      it("cuenta los clientes totales y los inscritos en el periodo", async () => {
+        const antes = await r.resumen.resumen(DESDE, HASTA);
+        await nuevoCliente(dentro(0));
+        await nuevoCliente(FUERA);
+        const despues = await r.resumen.resumen(DESDE, HASTA);
+        expect(despues.clientesTotales - antes.clientesTotales).toBe(2);
+        expect(despues.clientesNuevos - antes.clientesNuevos).toBe(1);
+      });
+
+      it("suma los sellos y cuenta las visitas solo del periodo (inicio incluido, fin excluido)", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        const antes = await r.resumen.resumen(DESDE, HASTA);
+        const movimiento = (cantidad: number, fecha: Date) =>
+          r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, tarjeta.id, cantidad, fecha, "qr_dinamico"));
+        await movimiento(1, DESDE); // justo al inicio: cuenta
+        await movimiento(2, dentro(30));
+        await movimiento(4, HASTA); // justo al fin: no cuenta
+        await movimiento(8, FUERA);
+        const despues = await r.resumen.resumen(DESDE, HASTA);
+        expect(despues.sellosSumados - antes.sellosSumados).toBe(3);
+        expect(despues.visitas - antes.visitas).toBe(2);
+      });
+
+      it("cuenta los canjes del periodo y los totales", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        const antes = await r.resumen.resumen(DESDE, HASTA);
+        await r.canjes.guardar(new Canje(`k-${randomUUID()}`, tarjeta.id, "Café gratis", dentro(5)));
+        await r.canjes.guardar(new Canje(`k-${randomUUID()}`, tarjeta.id, "Café gratis", FUERA));
+        const despues = await r.resumen.resumen(DESDE, HASTA);
+        expect(despues.canjes - antes.canjes).toBe(1);
+        expect(despues.canjesTotales - antes.canjesTotales).toBe(2);
+      });
+
+      it("cuenta las tarjetas con premio pendiente", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        const antes = await r.resumen.resumen(DESDE, HASTA);
+        await r.tarjetas.guardar(
+          new Tarjeta(tarjeta.id, tarjeta.clienteId, tarjeta.token, 10, new EstadoPremioDisponible()),
+        );
+        const despues = await r.resumen.resumen(DESDE, HASTA);
+        expect(despues.premiosPendientes - antes.premiosPendientes).toBe(1);
+      });
+
+      it("el canje más reciente aparece primero, con el nombre del cliente", async () => {
+        const nombre = `Cliente ${randomUUID().slice(0, 8)}`;
+        const cliente = await nuevoCliente(FUERA, nombre);
+        const tarjeta = Tarjeta.nueva(`t-${randomUUID()}`, cliente.id, `tok-${randomUUID()}`);
+        await r.tarjetas.guardar(tarjeta);
+        // Muy en el futuro: es el más reciente de cualquier ejecución anterior.
+        const fecha = new Date(Date.now() + 10 * 365 * 86_400_000);
+        await r.canjes.guardar(new Canje(`k-${randomUUID()}`, tarjeta.id, "Café gratis", fecha));
+
+        const { ultimosCanjes } = await r.resumen.resumen(DESDE, HASTA);
+        expect(ultimosCanjes.length).toBeLessThanOrEqual(10);
+        expect(ultimosCanjes[0]).toMatchObject({ nombreCliente: nombre, recompensa: "Café gratis" });
+        expect(ultimosCanjes[0]?.fecha.getTime()).toBe(fecha.getTime());
       });
     });
 

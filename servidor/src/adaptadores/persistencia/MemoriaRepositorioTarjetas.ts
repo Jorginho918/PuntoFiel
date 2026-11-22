@@ -36,6 +36,11 @@ export class MemoriaRepositorioTarjetas implements RepositorioTarjetas {
     return this.entregar(encontrada);
   }
 
+  /** Solo para el resumen en memoria: copias de todas las tarjetas guardadas. */
+  todas(): readonly Tarjeta[] {
+    return [...this.guardadas.values()].map((g) => copiar(g.tarjeta));
+  }
+
   private siguienteVersion(actual: Guardada | undefined, vista: number): number {
     if (actual === undefined || actual.version !== vista) throw new ConflictoDeConcurrenciaError();
     return vista + 1;

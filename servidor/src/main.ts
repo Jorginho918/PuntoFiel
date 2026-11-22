@@ -7,9 +7,9 @@ import type { Express } from "express";
 import { crearApp } from "./adaptadores/http/crearApp";
 import { GeneradorUuid } from "./adaptadores/identificadores/GeneradorUuid";
 import { QRDinamicoFirmado } from "./adaptadores/lectores/QRDinamicoFirmado";
-import { ActualizadorPanel } from "./adaptadores/notificaciones/ActualizadorPanel";
 import { PublicadorEnMemoria } from "./adaptadores/notificaciones/PublicadorEnMemoria";
 import { RegistroConsola } from "./adaptadores/notificaciones/RegistroConsola";
+import { MemoriaConsultaResumen } from "./adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioCanjes } from "./adaptadores/persistencia/MemoriaRepositorioCanjes";
 import { MemoriaRepositorioClientes } from "./adaptadores/persistencia/MemoriaRepositorioClientes";
 import { MemoriaRepositorioCodigosUsados } from "./adaptadores/persistencia/MemoriaRepositorioCodigosUsados";
@@ -22,6 +22,7 @@ import { RelojSistema } from "./adaptadores/reloj/RelojSistema";
 import { FabricaPWA } from "./adaptadores/tarjetas/FabricaPWA";
 import { ActualizadorTarjetaDigital } from "./aplicacion/ActualizadorTarjetaDigital";
 import { CanjearPremio } from "./aplicacion/CanjearPremio";
+import { ConsultarResumenPanel } from "./aplicacion/ConsultarResumenPanel";
 import { ConsultarTarjeta } from "./aplicacion/ConsultarTarjeta";
 import { GenerarCodigoCaja } from "./aplicacion/GenerarCodigoCaja";
 import { InscribirCliente } from "./aplicacion/InscribirCliente";
@@ -66,14 +67,21 @@ function lista(env: Entorno, nombre: string): string[] {
 type CrearPersistencia = (env: Entorno, reloj: Reloj) => Persistencia;
 
 const PERSISTENCIAS: Record<string, CrearPersistencia> = {
-  memoria: (_env, reloj) => ({
-    tarjetas: new MemoriaRepositorioTarjetas(),
-    clientes: new MemoriaRepositorioClientes(),
-    movimientos: new MemoriaRepositorioMovimientos(),
-    canjes: new MemoriaRepositorioCanjes(),
-    digitales: new MemoriaRepositorioTarjetasDigitales(),
-    usados: new MemoriaRepositorioCodigosUsados(reloj),
-  }),
+  memoria: (_env, reloj) => {
+    const tarjetas = new MemoriaRepositorioTarjetas();
+    const clientes = new MemoriaRepositorioClientes();
+    const movimientos = new MemoriaRepositorioMovimientos();
+    const canjes = new MemoriaRepositorioCanjes();
+    return {
+      tarjetas,
+      clientes,
+      movimientos,
+      canjes,
+      digitales: new MemoriaRepositorioTarjetasDigitales(),
+      usados: new MemoriaRepositorioCodigosUsados(reloj),
+      resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
+    };
+  },
   supabase: (env) =>
     crearRepositoriosSupabase(
       createClient(requerida(env, "SUPABASE_URL"), requerida(env, "SUPABASE_SERVICE_KEY"), {
@@ -84,7 +92,6 @@ const PERSISTENCIAS: Record<string, CrearPersistencia> = {
 
 export interface Sistema {
   readonly app: Express;
-  readonly panel: ActualizadorPanel;
 }
 
 /** Arma todo el sistema. El reloj se puede reemplazar en las pruebas. */
@@ -110,14 +117,11 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
 
   // Observer: quién reacciona a cada evento se decide aquí, no en los casos de uso.
   const publicador = new PublicadorEnMemoria(registro);
-  const panel = new ActualizadorPanel();
   const actualizador = new ActualizadorTarjetaDigital({
     tarjetas: persistencia.tarjetas,
     digitales: persistencia.digitales,
     fabricas,
   });
-  publicador.suscribir(SelloAgregado, panel.alSellar);
-  publicador.suscribir(PremioCanjeado, panel.alCanjear);
   publicador.suscribir(SelloAgregado, actualizador);
   publicador.suscribir(PremioCanjeado, actualizador);
   publicador.suscribir(TarjetaBloqueada, actualizador);
@@ -169,15 +173,17 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
         publicador,
         generador,
       }),
+      resumenPanel: new ConsultarResumenPanel({ resumen: persistencia.resumen, reloj }),
     },
     {
       claveCaja: requerida(env, "CLAVE_CAJA"),
+      claveDueno: requerida(env, "CLAVE_DUENO"),
       origenesPermitidos: lista(env, "ORIGENES_PERMITIDOS"),
       registro,
     },
   );
 
-  return { app, panel };
+  return { app };
 }
 
 function iniciar(): void {

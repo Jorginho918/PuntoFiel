@@ -1,3 +1,4 @@
+import { MemoriaConsultaResumen } from "../../src/adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioCanjes } from "../../src/adaptadores/persistencia/MemoriaRepositorioCanjes";
 import { MemoriaRepositorioClientes } from "../../src/adaptadores/persistencia/MemoriaRepositorioClientes";
 import { MemoriaRepositorioCodigosUsados } from "../../src/adaptadores/persistencia/MemoriaRepositorioCodigosUsados";
@@ -7,11 +8,18 @@ import { MemoriaRepositorioTarjetasDigitales } from "../../src/adaptadores/persi
 import { RelojSistema } from "../../src/adaptadores/reloj/RelojSistema";
 import { contratoRepositorios } from "./repositorios.contrato";
 
-contratoRepositorios("memoria", async () => ({
-  tarjetas: new MemoriaRepositorioTarjetas(),
-  clientes: new MemoriaRepositorioClientes(),
-  movimientos: new MemoriaRepositorioMovimientos(),
-  canjes: new MemoriaRepositorioCanjes(),
-  digitales: new MemoriaRepositorioTarjetasDigitales(),
-  usados: new MemoriaRepositorioCodigosUsados(new RelojSistema()),
-}));
+contratoRepositorios("memoria", async () => {
+  const tarjetas = new MemoriaRepositorioTarjetas();
+  const clientes = new MemoriaRepositorioClientes();
+  const movimientos = new MemoriaRepositorioMovimientos();
+  const canjes = new MemoriaRepositorioCanjes();
+  return {
+    tarjetas,
+    clientes,
+    movimientos,
+    canjes,
+    digitales: new MemoriaRepositorioTarjetasDigitales(),
+    usados: new MemoriaRepositorioCodigosUsados(new RelojSistema()),
+    resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
+  };
+});
