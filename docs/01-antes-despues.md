@@ -23,7 +23,7 @@ El "después" vive en `servidor/src/`: en `dominio/` y `aplicacion/` no hay **ni
 | 5 | `switch (promocion) { case "normal": ... }` | OCP | **Strategy**: `ReglaSellos` con `SelloNormal`, `DobleSello` y `SelloCumpleanos`, elegida por `SelectorDeRegla` |
 | 6 | `if (sellos >= 10 && estado === "activa") estado = "premio"` | OCP, SRP | La transición la decide el propio estado: `EstadoActiva.sellar()` devuelve el nuevo estado |
 | 7 | `if (dispositivo === "android") ... else ...` al final del método | OCP | **Factory Method**: `FabricaTarjetaDigital` con `FabricaGoogleWallet` y `FabricaPWA`, elegida por `SelectorDeFabrica` |
-| 8 | Llamadas directas a Google y a push dentro de `procesarSello` | SRP, OCP, DIP | **Observer**: `SellarTarjeta` solo publica `SelloAgregado`; reaccionan `ActualizadorPanel` y `ActualizadorTarjetaDigital` |
+| 8 | Llamadas directas a Google y a push dentro de `procesarSello` | SRP, OCP, DIP | **Observer**: `SellarTarjeta` solo publica `SelloAgregado`; reacciona `ActualizadorTarjetaDigital` (y se pueden sumar más observadores sin tocar `SellarTarjeta`) |
 | 9 | El formato de Google (`loyaltyObject`) mezclado con el negocio | DIP, SRP | **Adapter**: `GoogleWalletAdapter` es el único que conoce ese formato |
 | 10 | `canjear()` con `if / else if` por estado | OCP, SRP | `Tarjeta.canjear()` delega en el estado; `CanjearPremio` solo orquesta |
 | 11 | `return "Café gratis"` escrito a mano | OCP, LSP | `Recompensa` con `ProductoGratis` y `DescuentoPorcentaje`: se canjea cualquiera igual |

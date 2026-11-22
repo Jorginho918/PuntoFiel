@@ -113,6 +113,23 @@
 - **Corrección manual (a completar por Jorge):** _pendiente: anotar aquí qué cambié yo tras revisar los puntos 2, 3 y 6, y mis resultados probando en un celular y una tablet reales (cámara, instalación como app y sin internet)._
 - **Justificación:** las pantallas son una capa fina: la lógica que decide (qué mensaje mostrar, cuándo renovar el QR, de dónde leer el token) está en módulos puros con pruebas, y la regla de negocio sigue en un solo lugar, el servidor. Las webs solo conocen la API por HTTP, así que se pueden reemplazar sin tocar el hexágono.
 
+### 009 · 2026-11-22 · Claude Code · Día 6: panel del dueño, configuración de despliegue y CI
+
+- **Prompt:** respuesta por voz de Jorge al plan del día 6: aprobó leer el panel de la base de datos y eliminar `ActualizadorPanel`, las cifras propuestas y la mecánica de despliegue ("me parece bien la 4"); dijo que ya tiene varios proyectos de Supabase; que **no hacen falta diapositivas** (la defensa es explicar muy bien el código y el funcionamiento); y preguntó por las "correcciones manuales" (ver el campo de abajo).
+- **Qué propuso la IA:** panel leído de la base de datos con un puerto de lectura `ConsultaResumen`, ruta `GET /panel/resumen` con `CLAVE_DUENO`, página `/panel/`, y para el despliegue un `render.yaml`, cabeceras de Cloudflare Pages, un flujo de GitHub Actions, un script de humo y la guía `docs/02-despliegue.md`. Resultado: 262 pruebas del servidor y 65 de las webs en verde, y el CI pasa en Linux.
+- **Problemas detectados al auditar (hechos verificables):**
+  1. **Error de diseño de la propia IA, del día 3:** `ActualizadorPanel` contaba los sellos en la memoria del proceso. Eso se pone en cero cada vez que Render gratis se duerme (15 min sin uso). Se descubrió al revisar las restricciones del despliegue antes de construir el panel. Se reemplazó por un puerto de lectura y se **borró** `ActualizadorPanel` con sus pruebas.
+  2. **El CI encontró un defecto real que en Windows era invisible:** los `package-lock.json` estaban incompletos (faltaban `@emnapi/core` y `@emnapi/runtime`) y `npm ci` fallaba en Linux. Habría roto también el build de Render. Se regeneraron desde cero; mismas versiones; el CI ahora pasa en los dos trabajos.
+  3. **Trampa de Render prevenida:** el build necesita TypeScript y esbuild, que son dependencias de desarrollo; por eso `render.yaml` usa `npm ci --include=dev`.
+  4. **Descuido de proceso de la IA:** las pruebas HTTP de `/panel/resumen` se escribieron *después* de la implementación y no en rojo primero. Las pruebas del ayudante de día, del caso de uso y del contrato sí se escribieron antes.
+  5. **Inconsistencia en una prueba de la IA:** una prueba esperaba "tarjetas completas" y el código devolvía "4 tarjetas completas"; el número grande ya dice 4, así que se corrigió el código para no repetirlo.
+  6. **Orden de las claves:** la clave del dueño debe ser distinta a la de la caja; la API **se niega a arrancar** si son iguales. En el navegador se comprobó que la clave de la caja no abre el panel.
+  7. **Control del sistema:** el clasificador de permisos bloqueó una orden mía para cerrar procesos porque mi filtro era demasiado amplio y podía alcanzar procesos ajenos. Se repitió listando primero y cerrando solo los tres PID exactos.
+- **Revisión con herramientas:** las cabeceras de `_headers` (CSP, `Permissions-Policy`, `nosniff`, `Referrer-Policy`) se verificaron sirviendo el build con un servidor de prueba que aplica esas mismas reglas: **cero violaciones de CSP** en las tres páginas. El script `npm run humo` pasó 10 comprobaciones públicas y 18 con el recorrido completo contra la API local.
+- **Lo que NO está verificado (dicho con franqueza):** (a) los repositorios de **Supabase**, incluido el nuevo `SupabaseConsultaResumen` (su consulta anidada `tarjetas(clientes(nombre))` y los conteos con `head` nunca se ejecutaron contra una base real); (b) el **despliegue real** en Render y Cloudflare Pages: la guía existe pero no se ha ejecutado; (c) que la CSP con `connect-src https://*.onrender.com` funcione con tu dirección real de Render; (d) el arranque en frío de Render.
+- **Corrección manual (a completar por Jorge):** _Jorge preguntó qué debía ir en estos campos. Va lo que **tú** cambiaste o decidiste al revisar a la IA, con tus palabras: por ejemplo, las condiciones que pusiste el día 1 (la regla se recibe por parámetro, los sellos sobrantes se conservan, `bloquear()` y `desbloquear()`), que aceptaste mover `ActualizadorTarjetaDigital` a `aplicacion/` o eliminar `ActualizadorPanel`, y los problemas que encuentres al probar en un celular real o con Supabase. No se escriben aquí correcciones que no hiciste: el profesor te puede preguntar por cada una._
+- **Justificación:** el panel depende de un puerto (`ConsultaResumen`) y no de Supabase, así que cambiar de base toca solo un adaptador (DIP) y el contrato de pruebas demuestra que memoria y Supabase son intercambiables (Liskov). La configuración de despliegue va en archivos del repositorio (`render.yaml`, `_headers`, `ci.yml`), sin secretos.
+
 ## Errores a vigilar en el código que genere la IA
 
 - Un adaptador que usa `Date.now()` o `new Date()` en vez del puerto `Reloj` (las pruebas dependen de la fecha real).
@@ -121,6 +138,9 @@
 - Pantallas web que asignan texto de usuario con `innerHTML` (XSS): debe usarse siempre `textContent`.
 - Una pantalla web que repite una regla del servidor (por ejemplo, habilitar el botón de canje según el estado de la tarjeta).
 - Intervalos o escuchadores de eventos que se vuelven a registrar en cada pantalla sin detener el anterior.
+- Datos que deben sobrevivir a un reinicio (contadores, resúmenes) guardados solo en la memoria del proceso: en Render gratis la memoria se pierde al dormirse.
+- Un `package-lock.json` generado solo en Windows: `npm ci` puede fallar en Linux (CI, Render). El CI es la prueba.
+- Una orden para cerrar procesos con un filtro amplio: listar primero y cerrar solo los PID exactos que se lanzaron.
 
 - Un estado o entidad que crea la `ReglaSellos` en vez de recibirla.
 

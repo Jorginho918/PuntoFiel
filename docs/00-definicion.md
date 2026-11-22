@@ -1,6 +1,6 @@
 # 00 · Definición del proyecto PuntoFiel
 
-> **Versión:** 0.6 · **Fecha:** 2026-11-19 · **Estado:** Aprobado para empezar (día 5: webs del cliente y de la caja ajustadas al código)
+> **Versión:** 0.7 · **Fecha:** 2026-11-22 · **Estado:** Aprobado para empezar (día 6: panel del dueño leído de la base de datos y configuración de despliegue)
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · Individual · TypeScript
 
 > **Resumen para el dueño**
@@ -18,7 +18,7 @@ El sistema cubre un solo negocio ("Don Café") con tres clientes que le hablan a
 - Estados de la tarjeta: Activa, Premio disponible, Bloqueada.
 - Canje del premio por el cajero.
 - Tarjeta en Google Wallet (modo demo) y tarjeta web instalable (PWA) con notificación push.
-- Panel del dueño: clientes, sellos del día, canjes.
+- Panel del dueño (`/panel/`, con su propia clave): clientes totales y nuevos de hoy, sellos y visitas de hoy, canjes de hoy y totales, premios por entregar y los últimos 10 canjes con el nombre del cliente. Lee de la base de datos y se refresca solo cada 30 s.
 - Antes/después: versión con `if/switch` masivos y versión refactorizada.
 
 **Fuera del alcance (adaptador "de ejemplo" o fase 2)**
@@ -104,7 +104,7 @@ Tres flujos cubren todo el sistema; los tres pasan siempre por la API, nunca del
 3. `POST /sellos {token, codigo}` → `QRDinamicoFirmado` **verifica** firma y vencimiento sin gastar el código. El código solo se **consume** (uso único) cuando el sello ya es válido: una tarjeta bloqueada o un rechazo antitrampa no queman el QR.
 4. `SellarTarjeta` busca la tarjeta y le pide al estado actual que selle; la regla vigente (Strategy) dice cuántos sellos suma.
 5. Se guarda la tarjeta y se publica el evento `SelloAgregado`.
-6. Los observadores reaccionan: actualizan Google Wallet, envían push ("Vas 6/10") y refrescan el panel del dueño.
+6. Los observadores reaccionan: actualizan Google Wallet y envían push ("Vas 6/10"). El panel del dueño **no** es un observador: lee las cifras de la base de datos, porque un contador en la memoria de la API se pondría en cero cada vez que Render se duerme.
 7. Si llega a 10, la tarjeta pasa a Premio disponible.
 
 **3.3 Canjear el premio**
@@ -156,7 +156,7 @@ Se usan cuatro patrones principales más Adapter; cada uno resuelve un problema 
 | --- | --- | --- | --- |
 | **State** | `Tarjeta` + `EstadoTarjeta` (Activa, PremioDisponible, Bloqueada) | Lo que se puede hacer con la tarjeta depende de su estado | `if (estado == 'bloqueada') ... else if (sellos >= 10) ...` en cada caso de uso |
 | **Strategy** | `ReglaSellos` (Normal, Doble, Cumpleaños) elegida por un `SelectorDeRegla` | El dueño cambia promociones sin tocar el código de sellar | Un `switch (promocion)` que crece con cada promo nueva |
-| **Observer** | `PublicadorEventos` + suscriptores (`ActualizadorTarjetaDigital`, antes `ActualizadorWallet`; `ActualizadorPanel`; `NotificadorPush` queda para el día 8) | Al sumar un sello reaccionan varios sistemas sin que `SellarTarjeta` los conozca | `SellarTarjeta` llamando a Google, push y panel: acoplado y sin SRP |
+| **Observer** | `PublicadorEventos` + suscriptores (`ActualizadorTarjetaDigital`, antes `ActualizadorWallet`; `NotificadorPush` queda como extra opcional) | Al sumar un sello reaccionan varios sistemas sin que `SellarTarjeta` los conozca | `SellarTarjeta` llamando a Google, push y panel: acoplado y sin SRP |
 | **Factory Method** | `FabricaTarjetaDigital` crea `TarjetaGoogleWallet`, `TarjetaPWA` o `TarjetaAppleWallet` | Elegir la tarjeta correcta según el dispositivo en un solo lugar | `if (android) ... else if (iphone) ...` repetido en inscripción y actualización |
 | **Adapter** (bonus) | `GoogleWalletAdapter` envuelve la API REST de Google | La API externa tiene su propio formato (JWT, `loyaltyObject`) que no debe entrar al dominio | El dominio lleno de JSON de Google |
 
@@ -199,7 +199,8 @@ El repositorio incluye `antes/SistemaPuntos.ts`: una sola clase que recibe la pe
 | `RepositorioCodigosUsados` | `SupabaseRepositorioCodigosUsados` (la clave primaria hace atómico el uso único) | `MemoriaRepositorioCodigosUsados` |
 | `TarjetaDigital` (creada por la fábrica) | `TarjetaGoogleWallet` + `GoogleWalletAdapter` | `TarjetaPWA`, `TarjetaAppleWallet` (ejemplo) |
 | `PublicadorEventos` | `PublicadorEnMemoria` (los observadores se suscriben por clase de evento; si uno falla, se registra y los demás siguen) | — |
-| `ObservadorDeEventos` | `ActualizadorPanel`, `ActualizadorTarjetaDigital` | — |
+| `ObservadorDeEventos` | `ActualizadorTarjetaDigital` | — |
+| `ConsultaResumen` (lectura para el panel) | `SupabaseConsultaResumen` | `MemoriaConsultaResumen` |
 | `RegistroErrores` | registro por consola (día 4) | doble de pruebas |
 | `RepositorioTarjetasDigitales` | `SupabaseRepositorioTarjetasDigitales` | `MemoriaRepositorioTarjetasDigitales` (recuerda el tipo de tarjeta digital de cada tarjeta) |
 | `Reloj` | `RelojSistema` | `RelojFijo` (pruebas de horario y vencimiento) |
@@ -221,6 +222,7 @@ Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; 
 | `GET /caja/qr` | Tablet de la caja (clave `X-Clave-Caja`) | GenerarCodigoCaja |
 | `POST /sellos` | Cliente (tras escanear) | SellarTarjeta |
 | `POST /canjes` | Cajero (clave `X-Clave-Caja`) | CanjearPremio |
+| `GET /panel/resumen` | Dueño (clave `X-Clave-Dueno`, distinta a la de la caja) | ConsultarResumenPanel |
 | `GET /salud` | Render (comprobación de vida) | — |
 
 **Cómo se identifica quién llama.** Hacia afuera la tarjeta se identifica con su `token` secreto (192 bits), nunca con su `id` interno. El cliente guarda su token; el cajero lo escanea del celular del cliente. La tablet y el cajero se identifican con la clave `CLAVE_CAJA` en el encabezado `X-Clave-Caja`, y el dueño usará `CLAVE_DUENO` (día 6). Un token inexistente responde 404 sin repetir el token recibido.

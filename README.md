@@ -10,6 +10,7 @@ Sistema de tarjetas de fidelización por sellos. Proyecto Final 1 de IS294 Arqui
 
 - [Definición del proyecto](docs/00-definicion.md)
 - [Antes y después (SOLID y patrones)](docs/01-antes-despues.md)
+- [Despliegue: Supabase + Render + Cloudflare Pages](docs/02-despliegue.md)
 - [Bitácora de uso de IA](docs/BITACORA_IA.md)
 - [Diagrama hexagonal (Mermaid)](docs/diagramas/fuente/01-hexagonal.mmd)
 
@@ -19,7 +20,8 @@ Requiere Node 22 o superior. Desde `servidor/`:
 
 ```powershell
 npm install
-npm test            # 244 pruebas, todo en memoria
+npm test            # 262 pruebas, todo en memoria
+npm run humo        # prueba de humo contra una API ya levantada (local o en Render)
 npm run build       # compila y empaqueta a dist/main.js
 ```
 
@@ -38,7 +40,7 @@ Desde `clientes/` (otro paquete, con su propio `npm install`):
 ```powershell
 npm install
 npm test            # lógica de las webs (cliente de la API, mensajes, token, renovación del QR)
-npm run dev         # http://localhost:5173  (tarjeta del cliente)  y  /caja/  (la tablet)
+npm run dev         # http://localhost:5173  (tarjeta del cliente), /caja/ (la tablet) y /panel/ (el dueño)
 npm run build       # genera dist/ para Cloudflare Pages
 ```
 
@@ -53,6 +55,7 @@ Copia `clientes/.env.example` a `clientes/.env` si la API no está en `http://lo
 | `GET /caja/qr` | Tablet de la caja | `X-Clave-Caja` |
 | `POST /sellos` `{token, codigo}` | Cliente tras escanear | token en el cuerpo |
 | `POST /canjes` `{token}` | Cajero | `X-Clave-Caja` |
+| `GET /panel/resumen` | Dueño | `X-Clave-Dueno` |
 | `GET /salud` | Render | — |
 
 ## Estructura
