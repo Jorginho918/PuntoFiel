@@ -1,6 +1,6 @@
 # 02 · Despliegue: Supabase + Render + Cloudflare Pages
 
-> **Versión:** 0.1 · **Fecha:** 2026-11-22 · **Estado:** Guía lista; falta ejecutarla (los pasos con 👤 los hace Jorge)
+> **Versión:** 0.2 · **Fecha:** 2026-11-22 · **Estado:** Supabase verificado (22 pruebas de contrato y 18 de humo contra `puntofiel-pruebas`); faltan Render y Cloudflare Pages (los pasos con 👤 los hace Jorge)
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1)
 
 > **Resumen para el dueño**
@@ -24,7 +24,7 @@ Las webs nunca hablan con la base de datos: todo pasa por la API (regla del hex�
 
 ## 2. Paso 1 · Supabase (la base de datos) 👤
 
-1. Entra a supabase.com y crea un proyecto en la región **East US (North Virginia)**, la más cercana a Colombia. Recomendado: **dos proyectos**, uno de pruebas (`puntofiel-pruebas`) y otro para la demostración (`puntofiel-demo`).
+1. Entra a supabase.com y crea un proyecto en la región **East US (North Virginia)**, la más cercana a Colombia. Recomendado: **dos proyectos**, uno de pruebas (`puntofiel-pruebas`) y otro para la demostración (`puntofiel-demo`). El plan gratis permite **2 proyectos activos por cuenta**: si ya tienes dos, pausa uno (reversible; mientras esté pausado no responde) o reutiliza uno de PuntoFiel. En el formulario deja **desmarcadas** "Grant API access to new tables automatically" y "Enable RLS on new tables automatically": el esquema ya activa RLS y da permiso solo a `service_role`.
 2. Abre **SQL Editor**, pega todo el contenido de `servidor/db/schema.sql` y pulsa **Run**. Se puede correr más de una vez.
 3. Abre **Project Settings → API** y copia dos valores:
    - **Project URL** (`https://xxxx.supabase.co`).
