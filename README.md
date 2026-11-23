@@ -6,6 +6,17 @@ Sistema de tarjetas de fidelización por sellos. Proyecto Final 1 de IS294 Arqui
 - **Patrones GoF:** State, Strategy, Observer, Factory Method, Adapter.
 - **Stack:** Node + Express + TypeScript, Supabase, Render, Cloudflare Pages.
 
+## Demo desplegada
+
+| Parte | Dirección |
+| --- | --- |
+| Tarjeta del cliente | https://puntofiel-8k1.pages.dev/ |
+| Caja (tablet) | https://puntofiel-8k1.pages.dev/caja/ |
+| Panel del dueño | https://puntofiel-8k1.pages.dev/panel/ |
+| API (Render, plan gratis) | https://puntofiel-api.onrender.com (`/salud` para despertarla) |
+
+La API se duerme tras 15 minutos sin uso: la primera petición puede tardar de 30 a 60 s.
+
 ## Documentación
 
 - [Definición del proyecto](docs/00-definicion.md)

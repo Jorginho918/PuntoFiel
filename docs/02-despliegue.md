@@ -1,6 +1,6 @@
 # 02 · Despliegue: Supabase + Render + Cloudflare Pages
 
-> **Versión:** 0.2 · **Fecha:** 2026-11-22 · **Estado:** Supabase verificado (22 pruebas de contrato y 18 de humo contra `puntofiel-pruebas`); faltan Render y Cloudflare Pages (los pasos con 👤 los hace Jorge)
+> **Versión:** 0.3 · **Fecha:** 2026-11-22 · **Estado:** Desplegado. Supabase (`puntofiel-pruebas`), Render (`https://puntofiel-api.onrender.com`) y Cloudflare Pages (`https://puntofiel-8k1.pages.dev`) funcionando de punta a punta. Pendiente: probar caja y panel con las claves reales y un celular real.
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1)
 
 > **Resumen para el dueño**
@@ -92,6 +92,12 @@ Los límites del negocio (`HORA_APERTURA`, `HORA_CIERRE`, `MINUTOS_ENTRE_SELLOS`
    Estas variables `VITE_*` **quedan visibles en el sitio publicado**: nunca pongas una clave aquí.
 
 4. Despliega. Anota la dirección que te dé (`https://xxxx.pages.dev`). Las cabeceras de seguridad (`clientes/public/_headers`) se aplican solas.
+
+> **Lo que pasó en el despliegue real (para que no te sorprenda):**
+> - Cloudflare muestra por defecto un flujo nuevo (Workers). Esta guía usa el flujo de **Pages**: abajo hay un enlace "Continúa en Pages".
+> - El nombre `puntofiel.pages.dev` **ya estaba tomado** por otra persona; Cloudflare asignó `puntofiel-8k1.pages.dev`. No uses una dirección que no sea tuya como valor provisional de `ORIGENES_PERMITIDOS`: la API le daría permiso a esa web. Se usó `https://pendiente.invalid` hasta tener la real.
+> - Al conectar GitHub, Render viene marcado en "All repositories": cámbialo a **Only select repositories** y elige solo `PuntoFiel`.
+> - En Render, al editar variables, hay que **escribir** el valor en el campo (no asignarlo por código) y confirmar con "Save, rebuild, and deploy".
 
 ## 5. Paso 4 · Cerrar el círculo 👤
 
