@@ -173,3 +173,11 @@ ul.clientes li:last-child { border-bottom: 0; }
 .estado-tarjeta { font-weight: 600; }
 .estado-tarjeta.premio_disponible { color: var(--ok); }
 .estado-tarjeta.bloqueada { color: var(--error); }
+
+/* Menú desplegable de la caja: caja, estadísticas del negocio y cerrar */
+.encabezado .menu { margin-left: auto; position: relative; }
+button.menu-boton { min-height: 2.5rem; padding: 0 1rem; background: var(--cafe); color: #fff; font-size: .95rem; }
+ul.menu-lista { position: absolute; right: 0; top: calc(100% + .35rem); z-index: 10; min-width: 13rem; margin: 0; padding: .35rem; list-style: none; background: #fff; border: 1px solid var(--crema-oscuro); border-radius: 12px; box-shadow: 0 8px 24px rgba(59, 42, 30, .18); }
+ul.menu-lista button { width: 100%; min-height: 2.6rem; justify-content: flex-start; text-align: left; background: transparent; color: var(--texto); border: 0; font-weight: 600; }
+ul.menu-lista button:hover:not(:disabled) { background: var(--crema-oscuro); color: var(--cafe-oscuro); }
+ul.menu-lista button[aria-current="true"] { color: var(--cafe); background: var(--crema); }

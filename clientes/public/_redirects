@@ -1,3 +1,5 @@
-# El panel del dueño ahora vive dentro de la app de la caja.
-/panel/ /caja/panel/ 301
-/panel /caja/panel/ 301
+# Las estadísticas del negocio ahora están en el menú de la caja.
+/panel/ /caja/ 301
+/panel /caja/ 301
+/caja/panel/ /caja/ 301
+/caja/panel /caja/ 301

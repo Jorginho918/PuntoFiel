@@ -62,29 +62,29 @@ describe("crearClienteApi: las peticiones", () => {
     expect(llamadas[1]?.encabezados["x-clave-caja"]).toBe("mi-clave");
   });
 
-  it("resumenPanel hace GET /panel/resumen con la clave del dueño en X-Clave-Dueno (no en la de la caja)", async () => {
+  it("resumenPanel hace GET /panel/resumen con la clave de la caja en X-Clave-Caja (ya no hay clave del dueño)", async () => {
     const { fn, llamadas } = fetchFalso({ cuerpo: { fecha: "2026-11-25" } });
-    await crearClienteApi(BASE, fn).resumenPanel("clave-del-dueno");
+    await crearClienteApi(BASE, fn).resumenPanel("mi-clave");
     expect(llamadas[0]).toMatchObject({ url: `${BASE}/panel/resumen`, metodo: "GET" });
-    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBe("clave-del-dueno");
-    expect(llamadas[0]?.encabezados["x-clave-caja"]).toBeUndefined();
+    expect(llamadas[0]?.encabezados["x-clave-caja"]).toBe("mi-clave");
+    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBeUndefined();
   });
 
-  it("estadisticasPanel hace GET /panel/estadisticas con la clave del dueño", async () => {
+  it("estadisticasPanel hace GET /panel/estadisticas con la clave de la caja", async () => {
     const { fn, llamadas } = fetchFalso({ cuerpo: { dias: [] } });
-    await crearClienteApi(BASE, fn).estadisticasPanel("clave-del-dueno");
+    await crearClienteApi(BASE, fn).estadisticasPanel("mi-clave");
     expect(llamadas[0]).toMatchObject({ url: `${BASE}/panel/estadisticas`, metodo: "GET" });
-    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBe("clave-del-dueno");
+    expect(llamadas[0]?.encabezados["x-clave-caja"]).toBe("mi-clave");
   });
 
   it("clientesPanel hace GET /panel/clientes y manda lo buscado codificado, solo si hay algo", async () => {
     const { fn, llamadas } = fetchFalso({ cuerpo: { clientes: [] } });
     const api = crearClienteApi(BASE, fn);
-    await api.clientesPanel("clave-del-dueno", "Ana & Luis");
-    await api.clientesPanel("clave-del-dueno", "");
+    await api.clientesPanel("mi-clave", "Ana & Luis");
+    await api.clientesPanel("mi-clave", "");
     expect(llamadas[0]?.url).toBe(`${BASE}/panel/clientes?buscar=Ana%20%26%20Luis`);
     expect(llamadas[1]?.url).toBe(`${BASE}/panel/clientes`);
-    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBe("clave-del-dueno");
+    expect(llamadas[0]?.encabezados["x-clave-caja"]).toBe("mi-clave");
   });
 
   it("ignora la barra final de la dirección base", async () => {

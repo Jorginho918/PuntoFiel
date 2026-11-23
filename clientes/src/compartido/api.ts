@@ -114,25 +114,23 @@ export interface ClienteApi {
   sellar(token: string, codigo: string): Promise<RespuestaSello>;
   canjear(token: string, claveCaja: string): Promise<RespuestaCanje>;
   generarCodigo(claveCaja: string): Promise<RespuestaCodigo>;
-  resumenPanel(claveDueno: string): Promise<RespuestaResumen>;
-  estadisticasPanel(claveDueno: string): Promise<RespuestaEstadisticas>;
-  clientesPanel(claveDueno: string, buscar?: string): Promise<RespuestaClientes>;
+  resumenPanel(claveCaja: string): Promise<RespuestaResumen>;
+  estadisticasPanel(claveCaja: string): Promise<RespuestaEstadisticas>;
+  clientesPanel(claveCaja: string, buscar?: string): Promise<RespuestaClientes>;
 }
 
 interface Opciones {
   readonly cuerpo?: unknown;
   readonly claveCaja?: string;
-  readonly claveDueno?: string;
 }
 
 export function crearClienteApi(baseUrl: string, fetchFn: typeof fetch = (...args) => fetch(...args)): ClienteApi {
   const base = baseUrl.replace(/\/+$/, "");
 
-  async function pedir<T>(metodo: string, ruta: string, { cuerpo, claveCaja, claveDueno }: Opciones = {}): Promise<T> {
+  async function pedir<T>(metodo: string, ruta: string, { cuerpo, claveCaja }: Opciones = {}): Promise<T> {
     const encabezados: Record<string, string> = {};
     if (cuerpo !== undefined) encabezados["content-type"] = "application/json";
     if (claveCaja !== undefined) encabezados["x-clave-caja"] = claveCaja;
-    if (claveDueno !== undefined) encabezados["x-clave-dueno"] = claveDueno;
 
     let respuesta: Response;
     try {
@@ -160,10 +158,10 @@ export function crearClienteApi(baseUrl: string, fetchFn: typeof fetch = (...arg
     sellar: (token, codigo) => pedir("POST", "/sellos", { cuerpo: { token, codigo } }),
     canjear: (token, claveCaja) => pedir("POST", "/canjes", { cuerpo: { token }, claveCaja }),
     generarCodigo: (claveCaja) => pedir("GET", "/caja/qr", { claveCaja }),
-    resumenPanel: (claveDueno) => pedir("GET", "/panel/resumen", { claveDueno }),
-    estadisticasPanel: (claveDueno) => pedir("GET", "/panel/estadisticas", { claveDueno }),
-    clientesPanel: (claveDueno, buscar = "") =>
-      pedir("GET", buscar === "" ? "/panel/clientes" : `/panel/clientes?buscar=${encodeURIComponent(buscar)}`, { claveDueno }),
+    resumenPanel: (claveCaja) => pedir("GET", "/panel/resumen", { claveCaja }),
+    estadisticasPanel: (claveCaja) => pedir("GET", "/panel/estadisticas", { claveCaja }),
+    clientesPanel: (claveCaja, buscar = "") =>
+      pedir("GET", buscar === "" ? "/panel/clientes" : `/panel/clientes?buscar=${encodeURIComponent(buscar)}`, { claveCaja }),
   };
 }
 

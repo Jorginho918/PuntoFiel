@@ -18,7 +18,7 @@ El sistema cubre un solo negocio ("Don Café") con tres clientes que le hablan a
 - Estados de la tarjeta: Activa, Premio disponible, Bloqueada.
 - Canje del premio por el cajero.
 - Tarjeta en Google Wallet (modo demo) y tarjeta web instalable (PWA) con notificación push.
-- Panel del dueño (`/caja/panel/`, con su propia clave; se abre desde el botón «Panel del dueño» de la caja y comparten una sola app instalada; la dirección vieja `/panel/` redirige). Tiene tres pestañas: **Hoy** (clientes totales y nuevos de hoy, sellos y visitas de hoy, canjes de hoy y totales, premios por entregar y los últimos 10 canjes con el nombre del cliente), **Estadísticas** (sellos, visitas, canjes y clientes nuevos de los últimos 7 días, con barras) y **Clientes** (lista de los 50 más recientes con sellos, estado de la tarjeta y última visita, con buscador por nombre o teléfono). Lee de la base de datos y se refresca solo cada 30 s.
+- Estadísticas del negocio (menú desplegable de la caja, arriba a la derecha; se entra con la misma clave de la caja y no hay clave aparte; las direcciones viejas `/panel/` y `/caja/panel/` redirigen a `/caja/`). Tiene tres pantallas: **Hoy** (clientes totales y nuevos de hoy, sellos y visitas de hoy, canjes de hoy y totales, premios por entregar y los últimos 10 canjes con el nombre del cliente), **Estadísticas** (sellos, visitas, canjes y clientes nuevos de los últimos 7 días, con barras) y **Clientes** (lista de los 50 más recientes con sellos, estado de la tarjeta y última visita, con buscador por nombre o teléfono). Lee de la base de datos y se refresca solo cada 30 s.
 - Antes/después: versión con `if/switch` masivos y versión refactorizada.
 
 **Fuera del alcance (adaptador "de ejemplo" o fase 2)**
@@ -222,10 +222,12 @@ Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; 
 | `GET /caja/qr` | Tablet de la caja (clave `X-Clave-Caja`) | GenerarCodigoCaja |
 | `POST /sellos` | Cliente (tras escanear) | SellarTarjeta |
 | `POST /canjes` | Cajero (clave `X-Clave-Caja`) | CanjearPremio |
-| `GET /panel/resumen` | Dueño (clave `X-Clave-Dueno`, distinta a la de la caja) | ConsultarResumenPanel |
+| `GET /panel/resumen` | Caja (clave `X-Clave-Caja`; es la misma clave de la caja, no hay clave del dueño) | ConsultarResumenPanel |
+| `GET /panel/estadisticas` | Caja (clave `X-Clave-Caja`) | ConsultarEstadisticasPanel |
+| `GET /panel/clientes?buscar=` | Caja (clave `X-Clave-Caja`) | ListarClientesPanel |
 | `GET /salud` | Render (comprobación de vida) | — |
 
-**Cómo se identifica quién llama.** Hacia afuera la tarjeta se identifica con su `token` secreto (192 bits), nunca con su `id` interno. El cliente guarda su token; el cajero lo escanea del celular del cliente. La tablet y el cajero se identifican con la clave `CLAVE_CAJA` en el encabezado `X-Clave-Caja`, y el dueño usará `CLAVE_DUENO` (día 6). Un token inexistente responde 404 sin repetir el token recibido.
+**Cómo se identifica quién llama.** Hacia afuera la tarjeta se identifica con su `token` secreto (192 bits), nunca con su `id` interno. El cliente guarda su token; el cajero lo escanea del celular del cliente. La tablet y el cajero se identifican con la clave `CLAVE_CAJA` en el encabezado `X-Clave-Caja`, y con esa misma clave se ven también las estadísticas del negocio (decisión del dueño: una sola clave; antes se había pensado una `CLAVE_DUENO` aparte). Un token inexistente responde 404 sin repetir el token recibido.
 
 **Códigos de error.** Los errores de dominio se traducen a HTTP con una tabla (`manejadorDeErrores.ts`): 400 datos o código inválidos, 401 sin clave, 403 tarjeta bloqueada o fuera de horario, 404 no existe, 409 sin premio o conflicto de concurrencia, 429 antitrampa. Un error inesperado devuelve 500 genérico y se registra sin detalles para el cliente.
 

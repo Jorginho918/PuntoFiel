@@ -3,7 +3,9 @@ import { crearClienteApi, ErrorDeApi } from "../compartido/api";
 import { API_URL, NOMBRE_NEGOCIO } from "../compartido/config";
 import { el, mostrar } from "../compartido/dom";
 import { mensajeDeError } from "../compartido/mensajes";
+import { crearVistasDelPanel, type VistaDelPanel } from "../panel/vistas";
 import { crearPanelDeCanje } from "./canje";
+import { crearMenu } from "./menu";
 import { iniciarQrDeCaja } from "./qrDeCaja";
 import { almacenPermanente, crearSesionDeClave } from "../compartido/sesionClave";
 
@@ -14,16 +16,18 @@ const api = crearClienteApi(API_URL);
 const almacen = almacenPermanente();
 const sesion = crearSesionDeClave("claveCaja");
 let detenerQr: (() => void) | undefined;
+/** Apaga todo lo de la pantalla de la caja que sigue vivo (QR, refresco, menú). */
+let detenerPantalla: (() => void) | undefined;
 
 document.title = `Caja · ${NOMBRE_NEGOCIO}`;
 
-function encabezado(): HTMLElement {
-  return el("header", { class: "encabezado" }, el("span", { class: "marca" }, `☕ ${NOMBRE_NEGOCIO} · Caja`));
+function encabezado(menu?: HTMLElement): HTMLElement {
+  return el("header", { class: "encabezado" }, el("span", { class: "marca" }, `☕ ${NOMBRE_NEGOCIO}`), menu ?? null);
 }
 
 function pantallaEntrar(aviso = ""): void {
-  detenerQr?.();
-  detenerQr = undefined;
+  detenerPantalla?.();
+  detenerPantalla = undefined;
 
   const clave = el("input", { id: "clave", type: "password", autocomplete: "current-password", required: true });
   const mensaje = el("p", { class: "mensaje error", role: "alert" }, aviso);
@@ -56,7 +60,22 @@ function pantallaEntrar(aviso = ""): void {
   );
 }
 
+type Vista = "caja" | VistaDelPanel;
+
+/** Las pantallas del menú, y al final la acción de cerrar la caja. */
+const OPCIONES_DEL_MENU = [
+  { id: "caja", titulo: "Caja" },
+  { id: "hoy", titulo: "Hoy" },
+  { id: "estadisticas", titulo: "Estadísticas" },
+  { id: "clientes", titulo: "Clientes" },
+  { id: "salir", titulo: "Cerrar caja" },
+] as const;
+
+const ACTUALIZAR_CADA_MS = 30_000;
+
 function pantallaCaja(clave: string): void {
+  detenerPantalla?.();
+
   const lienzo = el("canvas", { width: "360", height: "360", role: "img", "aria-label": "Código QR para sumar sellos" });
   const cuenta = el("p", { class: "cuenta", "aria-live": "off" }, "—");
   const barra = el("span", {});
@@ -66,46 +85,77 @@ function pantallaCaja(clave: string): void {
     sesion.olvidar(almacen);
     pantallaEntrar();
   };
+  const claveInvalida = () => {
+    sesion.olvidar(almacen);
+    pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla.");
+  };
 
-  mostrar(
-    raiz as HTMLElement,
-    encabezado(),
+  const vistaCaja = el(
+    "div",
+    { class: "caja" },
     el(
-      "div",
-      { class: "caja" },
-      el(
-        "section",
-        { class: "tarjeta qr qr-grande" },
-        el("h2", {}, "Escanea para sumar tu sello"),
-        lienzo,
-        cuenta,
-        el("div", { class: "barra", "aria-hidden": "true" }, barra),
-        aviso,
-        el("p", { class: "suave" }, "El código cambia solo cada pocos segundos. Cada cliente debe escanear el que ve en ese momento."),
-      ),
-      crearPanelDeCanje({ api, clave, alClaveInvalida: () => { sesion.olvidar(almacen); pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla."); } }),
+      "section",
+      { class: "tarjeta qr qr-grande" },
+      el("h2", {}, "Escanea para sumar tu sello"),
+      lienzo,
+      cuenta,
+      el("div", { class: "barra", "aria-hidden": "true" }, barra),
+      aviso,
+      el("p", { class: "suave" }, "El código cambia solo cada pocos segundos. Cada cliente debe escanear el que ve en ese momento."),
     ),
-    el(
-      "p",
-      { class: "pie" },
-      el("a", { class: "enlace", href: "/caja/panel/" }, "Panel del dueño"),
-      el("button", { type: "button", class: "enlace", onClick: salir }, "Cerrar caja"),
-    ),
+    crearPanelDeCanje({ api, clave, alClaveInvalida: claveInvalida }),
   );
 
-  detenerQr?.();
-  detenerQr = iniciarQrDeCaja({
-    api,
-    clave,
-    lienzo,
-    cuenta,
-    barra,
-    aviso,
-    alClaveInvalida: () => {
-      sesion.olvidar(almacen);
-      pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla.");
-    },
-  });
+  const paneles = crearVistasDelPanel({ api, clave, alClaveInvalida: claveInvalida });
+  const vistas: Readonly<Record<Vista, HTMLElement>> = {
+    caja: vistaCaja,
+    hoy: paneles.vistas.hoy.vista,
+    estadisticas: paneles.vistas.estadisticas.vista,
+    clientes: paneles.vistas.clientes.vista,
+  };
+  const esVista = (id: string): id is Vista => id in vistas;
+
+  const menu = crearMenu(OPCIONES_DEL_MENU, (id) => (esVista(id) ? elegir(id) : salir()));
+  let activa: Vista = "caja";
+
+  /** El QR solo se renueva mientras se ve: en las estadísticas no hace falta pedir códigos. */
+  function arrancarQr(): void {
+    if (detenerQr !== undefined) return;
+    detenerQr = iniciarQrDeCaja({ api, clave, lienzo, cuenta, barra, aviso, alClaveInvalida: claveInvalida });
+  }
+  function pararQr(): void {
+    detenerQr?.();
+    detenerQr = undefined;
+  }
+
+  function elegir(id: Vista): void {
+    activa = id;
+    for (const [nombre, vista] of Object.entries(vistas)) vista.hidden = nombre !== id;
+    menu.marcar(id);
+    if (id === "caja") {
+      arrancarQr();
+    } else {
+      pararQr();
+      void paneles.vistas[id].cargar();
+    }
+  }
+
+  mostrar(raiz as HTMLElement, encabezado(menu.elemento), vistaCaja, vistas.hoy, vistas.estadisticas, vistas.clientes);
+
+  const refrescar = () => {
+    if (document.visibilityState === "visible" && activa !== "caja") void paneles.vistas[activa].cargar();
+  };
+  const cada = window.setInterval(refrescar, ACTUALIZAR_CADA_MS);
+  document.addEventListener("visibilitychange", refrescar);
+  detenerPantalla = () => {
+    pararQr();
+    window.clearInterval(cada);
+    document.removeEventListener("visibilitychange", refrescar);
+    paneles.detener();
+    menu.destruir();
+  };
+
+  elegir("caja");
 }
 
 function arrancar(): void {

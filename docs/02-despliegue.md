@@ -1,6 +1,6 @@
 # 02 · Despliegue: Supabase + Render + Cloudflare Pages
 
-> **Versión:** 0.3 · **Fecha:** 2026-11-22 · **Estado:** Desplegado. Supabase (`puntofiel-pruebas`), Render (`https://puntofiel-api.onrender.com`) y Cloudflare Pages (`https://puntofiel-8k1.pages.dev`) funcionando de punta a punta. Pendiente: probar caja y panel con las claves reales y un celular real.
+> **Versión:** 0.4 · **Fecha:** 2026-11-22 · **Estado:** Desplegado. Supabase (`puntofiel-pruebas`), Render (`https://puntofiel-api.onrender.com`) y Cloudflare Pages (`https://puntofiel-8k1.pages.dev`) funcionando de punta a punta. Pendiente: probar caja y panel con las claves reales y un celular real.
 > **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1)
 
 > **Resumen para el dueño**
@@ -10,7 +10,7 @@
 
 ```
 Celular / tablet          Cloudflare Pages            Render                  Supabase
-(navegador)         ──►   webs: /  /caja/  /caja/panel/ ─► API (Node + Express) ──► PostgreSQL
+(navegador)         ──►   webs: /  /caja/        ─► API (Node + Express) ──► PostgreSQL
                           HTML + TypeScript          hexágono + adaptadores    (solo la API la toca)
 ```
 
@@ -43,14 +43,13 @@ npm run test:supabase
 
 ## 3. Paso 2 · Render (la API) 👤
 
-1. Genera tres secretos en tu terminal (uno por cada clave; **no los compartas ni los subas a Git**):
+1. Genera la clave de la caja en tu terminal (**no la compartas ni la subas a Git**):
 
 ```powershell
 node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"
 ```
 
-   - `CLAVE_CAJA`: la usa la tablet y el cajero.
-   - `CLAVE_DUENO`: la usa solo el dueño. **Debe ser distinta** a la de la caja (la API se niega a arrancar si son iguales).
+   - `CLAVE_CAJA`: la usa la tablet y el cajero, y con ella se ven también las estadísticas (no hay una clave del dueño aparte).
    - `SECRETO_QR` lo genera Render solo (`generateValue` en `render.yaml`).
 
 2. En render.com: **New → Blueprint** y elige este repositorio. Render lee `render.yaml` y te pide los valores marcados `sync: false`:
@@ -59,7 +58,7 @@ node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"
 | --- | --- |
 | `SUPABASE_URL` | El Project URL del paso 1 (proyecto de **demo**) |
 | `SUPABASE_SERVICE_KEY` | La clave secreta del paso 1 |
-| `CLAVE_CAJA` y `CLAVE_DUENO` | Los secretos que generaste |
+| `CLAVE_CAJA` | El secreto que generaste |
 | `ORIGENES_PERMITIDOS` | Por ahora un valor provisional (`https://puntofiel.pages.dev`); se corrige en el paso 4 |
 | `URL_BASE_WEB` | Igual que el anterior |
 
@@ -116,17 +115,16 @@ $env:ORIGEN = "https://xxxx.pages.dev"
 npm run humo
 ```
 
-Hace 10 comprobaciones públicas (salud, rutas protegidas, 404, CORS...). Para el recorrido completo (inscribir, sellar, panel) agrega tus claves **solo en tu terminal**:
+Hace 10 comprobaciones públicas (salud, rutas protegidas, 404, CORS...). Para el recorrido completo (inscribir, sellar, estadísticas) agrega la clave **solo en tu terminal**:
 
 ```powershell
 $env:CLAVE_CAJA = "..."
-$env:CLAVE_DUENO = "..."
 npm run humo
 ```
 
 Crea un cliente "Prueba de humo". Se borra con: `delete from clientes where nombre = 'Prueba de humo';` en el SQL Editor.
 
-Después prueba a mano, desde un celular real: abre la web, crea una tarjeta, abre `/caja/` en una tablet, escanea el QR con la cámara y mira el resultado; desde la caja pulsa «Panel del dueño» (o abre `/caja/panel/`) y entra con la clave del dueño.
+Después prueba a mano, desde un celular real: abre la web, crea una tarjeta, abre `/caja/` en una tablet, escanea el QR con la cámara y mira el resultado; desde la caja abre el menú de arriba a la derecha y mira Hoy, Estadísticas y Clientes (usa la misma clave de la caja).
 
 ## 7. Lista para el día de la defensa
 
@@ -143,18 +141,18 @@ Después prueba a mano, desde un celular real: abre la web, crea una tarjeta, ab
 | --- | --- | --- |
 | La web dice "No hay conexión" | La API está dormida o `VITE_API_URL` está mal | Abrir `/salud` y esperar; revisar la variable y volver a desplegar |
 | Error CORS en la consola | `ORIGENES_PERMITIDOS` no coincide con la dirección de la web | Copiarla exacta: `https://`, sin barra final |
-| "La clave no es correcta" en la caja | `CLAVE_CAJA` distinta a la que escribes (o usaste la del dueño) | Revisar Render → Environment |
+| "La clave no es correcta" en la caja | `CLAVE_CAJA` distinta a la que escribes | Revisar Render → Environment |
 | "Solo se puede sellar en el horario de atención" | Fuera de `HORA_APERTURA`–`HORA_CIERRE` | Ajustar las variables o probar dentro del horario |
 | La API no arranca en Render | Falta una variable obligatoria | Ver *Logs*: el mensaje dice cuál falta |
 | El build de Render falla con "tsc: not found" | No se instalaron las dependencias de desarrollo | `render.yaml` ya usa `npm ci --include=dev` |
-| El panel/caja no cargan en Pages | `Root directory` mal puesto | Debe ser `clientes` |
+| La caja no carga en Pages | `Root directory` mal puesto | Debe ser `clientes` |
 
 ## 9. Seguridad: qué va dónde
 
 | Secreto | Dónde vive | Nunca en |
 | --- | --- | --- |
-| `SUPABASE_SERVICE_KEY`, `CLAVE_CAJA`, `CLAVE_DUENO`, `SECRETO_QR` | Variables de Render | Git, las webs, el chat |
-| Clave de la caja / del dueño al usar las webs | `localStorage` del dispositivo (se borra con "Cerrar caja" / "Cerrar panel") | El código, variables `VITE_*` |
+| `SUPABASE_SERVICE_KEY`, `CLAVE_CAJA`, `SECRETO_QR` | Variables de Render | Git, las webs, el chat |
+| Clave de la caja al usar la web | `localStorage` del dispositivo (se borra con "Cerrar caja" del menú) | El código, variables `VITE_*` |
 | `VITE_API_URL`, `VITE_NOMBRE_NEGOCIO` | Variables de Cloudflare (son públicas) | — |
 
 Si una clave se filtra: cámbiala en Render (la API se reinicia sola) y, si es la de Supabase, genera una nueva en *Project Settings → API*.

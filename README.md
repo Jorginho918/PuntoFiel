@@ -12,7 +12,7 @@ Sistema de tarjetas de fidelización por sellos. Proyecto Final 1 de IS294 Arqui
 | --- | --- |
 | Tarjeta del cliente | https://puntofiel-8k1.pages.dev/ |
 | Caja (tablet) | https://puntofiel-8k1.pages.dev/caja/ |
-| Panel del dueño | https://puntofiel-8k1.pages.dev/caja/panel/ (también con el botón «Panel del dueño» de la caja) |
+| Estadísticas del negocio | En el menú de la caja (arriba a la derecha): Hoy, Estadísticas y Clientes. Se entra con la misma clave de la caja |
 | API (Render, plan gratis) | https://puntofiel-api.onrender.com (`/salud` para despertarla) |
 
 La API se duerme tras 15 minutos sin uso: la primera petición puede tardar de 30 a 60 s.
@@ -51,7 +51,7 @@ Desde `clientes/` (otro paquete, con su propio `npm install`):
 ```powershell
 npm install
 npm test            # lógica de las webs (cliente de la API, mensajes, token, renovación del QR)
-npm run dev         # http://localhost:5173  (tarjeta del cliente), /caja/ (la tablet) y /caja/panel/ (el dueño)
+npm run dev         # http://localhost:5173  (tarjeta del cliente), /caja/ (la tablet, con el menú de estadísticas)
 npm run build       # genera dist/ para Cloudflare Pages
 ```
 
@@ -66,16 +66,16 @@ Copia `clientes/.env.example` a `clientes/.env` si la API no está en `http://lo
 | `GET /caja/qr` | Tablet de la caja | `X-Clave-Caja` |
 | `POST /sellos` `{token, codigo}` | Cliente tras escanear | token en el cuerpo |
 | `POST /canjes` `{token}` | Cajero | `X-Clave-Caja` |
-| `GET /panel/resumen` | Dueño | `X-Clave-Dueno` |
-| `GET /panel/estadisticas` | Dueño (últimos 7 días) | `X-Clave-Dueno` |
-| `GET /panel/clientes?buscar=` | Dueño (lista y buscador) | `X-Clave-Dueno` |
+| `GET /panel/resumen` | Caja (menú «Hoy») | `X-Clave-Caja` |
+| `GET /panel/estadisticas` | Caja (menú «Estadísticas», últimos 7 días) | `X-Clave-Caja` |
+| `GET /panel/clientes?buscar=` | Caja (menú «Clientes», lista y buscador) | `X-Clave-Caja` |
 | `GET /salud` | Render | — |
 
 ## Estructura
 
 ```
 servidor/   API (hexágono: dominio, aplicacion, puertos, adaptadores)
-clientes/   tarjeta del cliente (PWA), web del cajero, panel del dueño
+clientes/   tarjeta del cliente (PWA), web de la caja (con las estadísticas del negocio)
 antes/      versión "mala" a propósito para el antes/después
 docs/       definición, bitácora de IA y diagramas
 ```

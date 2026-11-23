@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import indexCliente from "../index.html?raw";
 import indexCaja from "../caja/index.html?raw";
-import indexPanel from "../caja/panel/index.html?raw";
 import manifiestoCliente from "../public/manifest.webmanifest?raw";
 import manifiestoCaja from "../public/caja.webmanifest?raw";
 import redirecciones from "../public/_redirects?raw";
@@ -15,7 +14,7 @@ interface Manifiesto {
   icons: { src: string; sizes: string }[];
 }
 
-/** Dos apps instaladas: la tarjeta del cliente y la de la caja, que también trae el panel del dueño. */
+/** Dos apps instaladas: la tarjeta del cliente y la de la caja, que también trae las estadísticas del negocio. */
 const apps = [
   { nombre: "cliente", manifiesto: manifiestoCliente, pagina: indexCliente, ruta: "/", enlace: "/manifest.webmanifest" },
   { nombre: "caja", manifiesto: manifiestoCaja, pagina: indexCaja, ruta: "/caja/", enlace: "/caja.webmanifest" },
@@ -44,14 +43,9 @@ describe("manifiestos de instalación (una app por página)", () => {
   });
 });
 
-describe("el panel del dueño vive dentro de la app de la caja", () => {
-  it("la página del panel está en /caja/panel/, dentro del alcance de la caja, y usa el manifiesto de la caja", () => {
-    const caja = JSON.parse(manifiestoCaja) as Manifiesto;
-    expect("/caja/panel/".startsWith(caja.scope)).toBe(true);
-    expect(indexPanel).toContain('<link rel="manifest" href="/caja.webmanifest" />');
-  });
-
-  it("la dirección vieja /panel/ lleva a la nueva", () => {
-    expect(redirecciones).toMatch(/^\/panel\/?\s+\/caja\/panel\/\s+301$/m);
+describe("las estadísticas viven dentro de la app de la caja (un menú, una sola clave)", () => {
+  it("las direcciones viejas del panel llevan a la caja", () => {
+    expect(redirecciones).toMatch(/^\/panel\/?\s+\/caja\/\s+301$/m);
+    expect(redirecciones).toMatch(/^\/caja\/panel\/?\s+\/caja\/\s+301$/m);
   });
 });
