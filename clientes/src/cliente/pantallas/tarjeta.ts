@@ -83,8 +83,8 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
 
   const llenos = Math.min(t.sellos, t.sellosParaPremio);
   const circulos = Array.from({ length: t.sellosParaPremio }, (_, i) =>
-    // Un ✓ (texto) toma el color del CSS; el emoji ☕ ignora el color y se ve mal sobre el café.
-    el("div", { class: i < llenos ? "sello lleno" : "sello" }, "✓"),
+    // Cada sello es un círculo: lleno si ya lo tiene, vacío si falta. Sin símbolos ni emojis.
+    el("div", { class: i < llenos ? "sello lleno" : "sello" }),
   );
 
   mostrar(
@@ -175,7 +175,6 @@ function dibujarError(c: Contexto, token: string, error: unknown): void {
       "section",
       // Mientras el error se pueda reintentar, el refresco automático sigue vivo y la pantalla se recupera sola.
       { class: "tarjeta resultado error", "data-pantalla": perdida ? undefined : "tarjeta" },
-      el("div", { class: "icono", "aria-hidden": "true" }, "⚠"),
       el("p", { role: "alert" }, mensajeDeError(error)),
       el(
         "div",

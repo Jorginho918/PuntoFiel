@@ -22,7 +22,7 @@ Celular / tablet          Cloudflare Pages            Render                  Su
 
 Las webs nunca hablan con la base de datos: todo pasa por la API (regla del hexágono).
 
-## 2. Paso 1 · Supabase (la base de datos) 👤
+## 2. Paso 1 · Supabase (la base de datos)
 
 1. Entra a supabase.com y crea un proyecto en la región **East US (North Virginia)**, la más cercana a Colombia. Recomendado: **dos proyectos**, uno de pruebas (`puntofiel-pruebas`) y otro para la demostración (`puntofiel-demo`). El plan gratis permite **2 proyectos activos por cuenta**: si ya tienes dos, pausa uno (reversible; mientras esté pausado no responde) o reutiliza uno de PuntoFiel. En el formulario deja **desmarcadas** "Grant API access to new tables automatically" y "Enable RLS on new tables automatically": el esquema ya activa RLS y da permiso solo a `service_role`.
 2. Abre **SQL Editor**, pega todo el contenido de `servidor/db/schema.sql` y pulsa **Run**. Se puede correr más de una vez.
@@ -41,7 +41,7 @@ npm run test:supabase
 
 > **Plan gratis:** Supabase **pausa** los proyectos que pasan una semana sin actividad. Antes de la defensa, entra al panel y pulsa *Restore* si está pausado.
 
-## 3. Paso 2 · Render (la API) 👤
+## 3. Paso 2 · Render (la API)
 
 1. Genera la clave de la caja en tu terminal (**no la compartas ni la subas a Git**):
 
@@ -68,7 +68,7 @@ node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"
 
 Los límites del negocio (`HORA_APERTURA`, `HORA_CIERRE`, `MINUTOS_ENTRE_SELLOS`, `MAX_SELLOS_POR_DIA`, `RECOMPENSA`) tienen valores por defecto. Si el horario real de Don Café no es de 8 a 20, agrégalos en **Render → Environment**.
 
-## 4. Paso 3 · Cloudflare Pages (las webs) 👤
+## 4. Paso 3 · Cloudflare Pages (las webs)
 
 1. En dash.cloudflare.com: **Workers & Pages → Create → Pages → Connect to Git** y elige este repositorio.
 2. Configuración del proyecto:
@@ -98,7 +98,7 @@ Los límites del negocio (`HORA_APERTURA`, `HORA_CIERRE`, `MINUTOS_ENTRE_SELLOS`
 > - Al conectar GitHub, Render viene marcado en "All repositories": cámbialo a **Only select repositories** y elige solo `PuntoFiel`.
 > - En Render, al editar variables, hay que **escribir** el valor en el campo (no asignarlo por código) y confirmar con "Save, rebuild, and deploy".
 
-## 5. Paso 4 · Cerrar el círculo 👤
+## 5. Paso 4 · Cerrar el círculo
 
 Ahora que existen las dos direcciones públicas:
 

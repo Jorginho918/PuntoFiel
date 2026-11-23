@@ -22,7 +22,7 @@ let detenerPantalla: (() => void) | undefined;
 document.title = `Caja · ${NOMBRE_NEGOCIO}`;
 
 function encabezado(menu?: HTMLElement): HTMLElement {
-  return el("header", { class: "encabezado" }, el("span", { class: "marca" }, `☕ ${NOMBRE_NEGOCIO}`), menu ?? null);
+  return el("header", { class: "encabezado" }, el("span", { class: "marca" }, NOMBRE_NEGOCIO), menu ?? null);
 }
 
 function pantallaEntrar(aviso = ""): void {
