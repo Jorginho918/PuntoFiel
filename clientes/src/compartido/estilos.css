@@ -125,6 +125,8 @@ ul.historial li:last-child { border-bottom: 0; }
 .resultado.ok .icono { color: var(--ok); }
 .resultado.error .icono { color: var(--error); }
 .acciones { display: grid; gap: .6rem; margin-top: .5rem; }
+/* Plan B del canje: separado del botón de la cámara, con una línea fina como divisor. */
+form.pegar-codigo { display: grid; gap: .75rem; margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--crema-oscuro); }
 
 .pie { text-align: center; margin: 1.5rem 0 .5rem; }
 

@@ -121,6 +121,7 @@ export function crearPanelDeCanje(o: OpcionesCanje): HTMLElement {
     el(
       "form",
       {
+        class: "pegar-codigo",
         onSubmit: (evento: Event) => {
           evento.preventDefault();
           void buscar(campo.value);
