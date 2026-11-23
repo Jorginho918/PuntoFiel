@@ -1,6 +1,7 @@
 import { ErrorDeRed } from "../../compartido/api";
 import { el, mostrar } from "../../compartido/dom";
 import { mensajeDeError, mensajeSelloAgregado } from "../../compartido/mensajes";
+import { aplicarSello, leerTarjeta } from "../../compartido/tarjetaGuardada";
 import type { Contexto } from "../contexto";
 import { encabezado } from "./encabezado";
 import { pantallaTarjeta } from "./tarjeta";
@@ -15,8 +16,10 @@ async function sellar(c: Contexto, token: string, codigo: string): Promise<void>
   try {
     const r = await c.api.sellar(token, codigo);
     quitarCodigoDeLaDireccion();
-    // La tarjeta se abre de una vez; el aviso de arriba se quita solo.
-    pantallaTarjeta(c, token, { titulo: "¡Sello agregado!", detalle: mensajeSelloAgregado(r.cantidadSumada, r.sellos) });
+    // La tarjeta se abre de una vez, con lo que ya sabemos más el sello nuevo; el servidor la corrige apenas responde.
+    const guardada = leerTarjeta(c.almacen, token);
+    const inicial = guardada === null ? undefined : aplicarSello(guardada, r, new Date());
+    pantallaTarjeta(c, token, { titulo: "¡Sello agregado!", detalle: mensajeSelloAgregado(r.cantidadSumada, r.sellos) }, inicial);
   } catch (error) {
     // Con un error del servidor el código ya no sirve; sin conexión se puede reintentar.
     const sinConexion = error instanceof ErrorDeRed;

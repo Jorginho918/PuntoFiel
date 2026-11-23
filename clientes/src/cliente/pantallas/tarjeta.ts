@@ -4,6 +4,7 @@ import { etiquetaDelEstado } from "../../compartido/estados";
 import { formatearFechaHora } from "../../compartido/formato";
 import { mensajeDeError } from "../../compartido/mensajes";
 import { dibujarQR } from "../../compartido/qr";
+import { guardarTarjeta } from "../../compartido/tarjetaGuardada";
 import { olvidarToken } from "../../compartido/token";
 import type { Contexto } from "../contexto";
 import { encabezado } from "./encabezado";
@@ -17,16 +18,38 @@ export interface AvisoTarjeta {
   readonly detalle: string;
 }
 
-/** La tarjeta del cliente: sellos, estado, QR para canjear e historial. Se actualiza sola. */
-export function pantallaTarjeta(c: Contexto, token: string, aviso?: AvisoTarjeta): void {
-  mostrar(c.raiz, encabezado(), el("p", { class: "suave", role: "status", "data-pantalla": "tarjeta" }, "Cargando tu tarjeta…"));
-  void cargar(c, token, aviso);
+/** El aviso que se está mostrando ahora. Se conserva si la tarjeta se vuelve a dibujar antes de que se quite. */
+let avisoActual: HTMLElement | null = null;
+
+function crearAviso(aviso: AvisoTarjeta): HTMLElement {
+  const caja = el("div", { class: "aviso-sello", role: "status" }, el("strong", {}, aviso.titulo), el("span", {}, aviso.detalle));
+  window.setTimeout(() => {
+    caja.remove();
+    if (avisoActual === caja) avisoActual = null;
+  }, AVISO_VISIBLE_MS);
+  return caja;
+}
+
+/**
+ * La tarjeta del cliente: sellos, estado, QR para canjear e historial. Se actualiza sola.
+ * Con `inicial` se dibuja al instante (por ejemplo, tras sellar) y el servidor la corrige apenas responde.
+ */
+export function pantallaTarjeta(c: Contexto, token: string, aviso?: AvisoTarjeta, inicial?: RespuestaTarjeta): void {
+  avisoActual = aviso === undefined ? null : crearAviso(aviso);
+  if (inicial === undefined) {
+    mostrar(c.raiz, encabezado(), el("p", { class: "suave", role: "status", "data-pantalla": "tarjeta" }, "Cargando tu tarjeta…"));
+  } else {
+    dibujar(c, token, inicial);
+  }
+  void cargar(c, token);
   programarActualizacion(c, token);
 }
 
-async function cargar(c: Contexto, token: string, aviso?: AvisoTarjeta): Promise<void> {
+async function cargar(c: Contexto, token: string): Promise<void> {
   try {
-    dibujar(c, token, await c.api.consultar(token), aviso);
+    const tarjeta = await c.api.consultar(token);
+    guardarTarjeta(c.almacen, token, tarjeta);
+    dibujar(c, token, tarjeta);
   } catch (error) {
     dibujarError(c, token, error);
   }
@@ -53,7 +76,7 @@ function programarActualizacion(c: Contexto, token: string): void {
   detenerRefrescoAnterior = detener;
 }
 
-function dibujar(c: Contexto, token: string, t: RespuestaTarjeta, aviso?: AvisoTarjeta): void {
+function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
   const lienzo = el("canvas", { width: "260", height: "260", role: "img", "aria-label": "Tu código QR para canjear" });
   void dibujarQR(lienzo, token);
 
@@ -69,7 +92,7 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta, aviso?: AvisoT
     el(
       "div",
       { "data-pantalla": "tarjeta", "data-estado": t.estado },
-      avisoVisible(aviso),
+      avisoActual,
       el(
         "section",
         { class: "tarjeta" },
@@ -110,14 +133,6 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta, aviso?: AvisoT
       ),
     ),
   );
-}
-
-/** El aviso se quita solo a los pocos segundos; la tarjeta se queda. */
-function avisoVisible(aviso?: AvisoTarjeta): HTMLElement | null {
-  if (aviso === undefined) return null;
-  const caja = el("div", { class: "aviso-sello", role: "status" }, el("strong", {}, aviso.titulo), el("span", {}, aviso.detalle));
-  window.setTimeout(() => caja.remove(), AVISO_VISIBLE_MS);
-  return caja;
 }
 
 function dibujarError(c: Contexto, token: string, error: unknown): void {
