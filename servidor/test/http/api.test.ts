@@ -283,6 +283,12 @@ describe("CORS", () => {
     expect(previo.encabezados.get("access-control-allow-headers")).toContain("X-Clave-Caja");
   });
 
+  it("el preflight se puede guardar en el navegador (evita un viaje extra en cada sello)", async () => {
+    api = await montarApi();
+    const previo = await api.llamar("OPTIONS", "/sellos", undefined, { origin: ORIGEN_PERMITIDO });
+    expect(previo.encabezados.get("access-control-max-age")).toBe("7200");
+  });
+
   it("un origen no permitido no recibe cabeceras CORS", async () => {
     api = await montarApi();
     const r = await api.llamar("GET", "/salud", undefined, { origin: "https://malicioso.example" });
