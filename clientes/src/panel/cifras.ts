@@ -7,7 +7,7 @@ export interface Cifra {
 }
 
 /** La palabra concuerda con el número: "visita" si es 1, "visitas" en cualquier otro caso (incluido 0). */
-function concordar(n: number, singular: string, plural: string): string {
+export function concordar(n: number, singular: string, plural: string): string {
   return n === 1 ? singular : plural;
 }
 

@@ -3,6 +3,7 @@ const ETIQUETA_DEL_ESTADO: Readonly<Record<string, string>> = {
   activa: "Activa",
   premio_disponible: "¡Premio disponible!",
   bloqueada: "Bloqueada",
+  sin_tarjeta: "Sin tarjeta",
 };
 
 export function etiquetaDelEstado(estado: string): string {

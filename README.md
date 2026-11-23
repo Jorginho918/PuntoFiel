@@ -31,7 +31,7 @@ Requiere Node 22 o superior. Desde `servidor/`:
 
 ```powershell
 npm install
-npm test            # 262 pruebas, todo en memoria
+npm test            # 296 pruebas, todo en memoria
 npm run humo        # prueba de humo contra una API ya levantada (local o en Render)
 npm run build       # compila y empaqueta a dist/main.js
 ```
@@ -67,6 +67,8 @@ Copia `clientes/.env.example` a `clientes/.env` si la API no está en `http://lo
 | `POST /sellos` `{token, codigo}` | Cliente tras escanear | token en el cuerpo |
 | `POST /canjes` `{token}` | Cajero | `X-Clave-Caja` |
 | `GET /panel/resumen` | Dueño | `X-Clave-Dueno` |
+| `GET /panel/estadisticas` | Dueño (últimos 7 días) | `X-Clave-Dueno` |
+| `GET /panel/clientes?buscar=` | Dueño (lista y buscador) | `X-Clave-Dueno` |
 | `GET /salud` | Render | — |
 
 ## Estructura

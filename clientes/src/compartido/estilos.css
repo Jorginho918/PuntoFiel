@@ -48,7 +48,7 @@ p { margin: 0 0 .75rem; line-height: 1.45; }
 form { display: grid; gap: .85rem; }
 label { display: grid; gap: .3rem; font-weight: 600; font-size: .95rem; }
 label small { font-weight: 400; color: var(--texto-suave); }
-input[type="text"], input[type="tel"], input[type="date"], input[type="password"] {
+input[type="text"], input[type="tel"], input[type="date"], input[type="password"], input[type="search"] {
   font: inherit;
   min-height: 3rem;
   padding: .55rem .8rem;
@@ -154,3 +154,20 @@ video.camara { width: 100%; max-height: 20rem; border-radius: 10px; background: 
 .cifra p { margin: 0; }
 .cifra-titulo { font-size: .9rem; font-weight: 700; color: var(--texto-suave); }
 .cifra-valor { font-size: 2.4rem; font-weight: 800; line-height: 1.1; color: var(--cafe-oscuro); font-variant-numeric: tabular-nums; }
+
+/* Panel del dueño: pestañas, barras de estadísticas y lista de clientes */
+[hidden] { display: none !important; }
+.pestanas { display: flex; gap: .4rem; margin: 0 0 1rem; }
+button.pestana { flex: 1; min-height: 2.75rem; background: transparent; color: var(--cafe); border: 2px solid var(--cafe); }
+button.pestana[aria-selected="true"] { background: var(--cafe); color: #fff; }
+ul.barras, ul.clientes { list-style: none; margin: 0; padding: 0; }
+ul.barras li { display: grid; grid-template-columns: 4.5rem 1fr 5.5rem; align-items: center; gap: .6rem; padding: .4rem 0; font-size: .95rem; }
+ul.barras .dia { text-transform: capitalize; color: var(--texto-suave); }
+ul.barras .pista { display: block; height: .9rem; background: var(--crema-oscuro); border-radius: 999px; overflow: hidden; }
+ul.barras .relleno { display: block; height: 100%; background: var(--cafe); border-radius: 999px; }
+ul.barras .valor { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+ul.clientes li { display: grid; gap: .15rem; padding: .7rem 0; border-bottom: 1px solid var(--crema-oscuro); }
+ul.clientes li:last-child { border-bottom: 0; }
+.estado-tarjeta { font-weight: 600; }
+.estado-tarjeta.premio_disponible { color: var(--ok); }
+.estado-tarjeta.bloqueada { color: var(--error); }

@@ -70,6 +70,23 @@ describe("crearClienteApi: las peticiones", () => {
     expect(llamadas[0]?.encabezados["x-clave-caja"]).toBeUndefined();
   });
 
+  it("estadisticasPanel hace GET /panel/estadisticas con la clave del dueño", async () => {
+    const { fn, llamadas } = fetchFalso({ cuerpo: { dias: [] } });
+    await crearClienteApi(BASE, fn).estadisticasPanel("clave-del-dueno");
+    expect(llamadas[0]).toMatchObject({ url: `${BASE}/panel/estadisticas`, metodo: "GET" });
+    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBe("clave-del-dueno");
+  });
+
+  it("clientesPanel hace GET /panel/clientes y manda lo buscado codificado, solo si hay algo", async () => {
+    const { fn, llamadas } = fetchFalso({ cuerpo: { clientes: [] } });
+    const api = crearClienteApi(BASE, fn);
+    await api.clientesPanel("clave-del-dueno", "Ana & Luis");
+    await api.clientesPanel("clave-del-dueno", "");
+    expect(llamadas[0]?.url).toBe(`${BASE}/panel/clientes?buscar=Ana%20%26%20Luis`);
+    expect(llamadas[1]?.url).toBe(`${BASE}/panel/clientes`);
+    expect(llamadas[0]?.encabezados["x-clave-dueno"]).toBe("clave-del-dueno");
+  });
+
   it("ignora la barra final de la dirección base", async () => {
     const { fn, llamadas } = fetchFalso();
     await crearClienteApi(`${BASE}/`, fn).consultar("t");

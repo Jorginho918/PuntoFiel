@@ -61,6 +61,33 @@ export interface RespuestaResumen {
   }[];
 }
 
+export interface CifrasDia {
+  readonly sellos: number;
+  readonly visitas: number;
+  readonly canjes: number;
+  readonly clientesNuevos: number;
+}
+
+export interface RespuestaEstadisticas {
+  /** Los últimos 7 días, del más antiguo al de hoy. */
+  readonly dias: readonly (CifrasDia & { readonly fecha: string })[];
+  readonly totales: CifrasDia;
+}
+
+export interface RespuestaClientes {
+  readonly clientes: readonly {
+    readonly clienteId: string;
+    readonly nombre: string;
+    readonly telefono: string;
+    readonly sellos: number;
+    readonly estado: string;
+    /** Fecha ISO del último sello, o null si todavía no ha sellado. */
+    readonly ultimaVisita: string | null;
+    readonly inscritoEn: string;
+  }[];
+  readonly hayMas: boolean;
+}
+
 /** El servidor respondió con un error (400, 401, 404, 429...). */
 export class ErrorDeApi extends Error {
   constructor(
@@ -88,6 +115,8 @@ export interface ClienteApi {
   canjear(token: string, claveCaja: string): Promise<RespuestaCanje>;
   generarCodigo(claveCaja: string): Promise<RespuestaCodigo>;
   resumenPanel(claveDueno: string): Promise<RespuestaResumen>;
+  estadisticasPanel(claveDueno: string): Promise<RespuestaEstadisticas>;
+  clientesPanel(claveDueno: string, buscar?: string): Promise<RespuestaClientes>;
 }
 
 interface Opciones {
@@ -132,6 +161,9 @@ export function crearClienteApi(baseUrl: string, fetchFn: typeof fetch = (...arg
     canjear: (token, claveCaja) => pedir("POST", "/canjes", { cuerpo: { token }, claveCaja }),
     generarCodigo: (claveCaja) => pedir("GET", "/caja/qr", { claveCaja }),
     resumenPanel: (claveDueno) => pedir("GET", "/panel/resumen", { claveDueno }),
+    estadisticasPanel: (claveDueno) => pedir("GET", "/panel/estadisticas", { claveDueno }),
+    clientesPanel: (claveDueno, buscar = "") =>
+      pedir("GET", buscar === "" ? "/panel/clientes" : `/panel/clientes?buscar=${encodeURIComponent(buscar)}`, { claveDueno }),
   };
 }
 
