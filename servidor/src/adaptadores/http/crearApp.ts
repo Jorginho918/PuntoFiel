@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import type { CanjearPremioPuerto } from "../../puertos/entrada/CanjearPremioPuerto";
+import type { ConsultarEstadisticasPanelPuerto } from "../../puertos/entrada/ConsultarEstadisticasPanelPuerto";
 import type { ConsultarResumenPanelPuerto } from "../../puertos/entrada/ConsultarResumenPanelPuerto";
 import type { ConsultarTarjetaPuerto } from "../../puertos/entrada/ConsultarTarjetaPuerto";
 import type { GenerarCodigoCajaPuerto } from "../../puertos/entrada/GenerarCodigoCajaPuerto";
@@ -7,6 +8,7 @@ import type { InscribirClientePuerto } from "../../puertos/entrada/InscribirClie
 import type { SellarTarjetaPuerto } from "../../puertos/entrada/SellarTarjetaPuerto";
 import type { RegistroErrores } from "../../puertos/salida/RegistroErrores";
 import { canjearPremio } from "./controladores/canjearPremio";
+import { consultarEstadisticasPanel } from "./controladores/consultarEstadisticasPanel";
 import { consultarResumenPanel } from "./controladores/consultarResumenPanel";
 import { consultarTarjeta } from "./controladores/consultarTarjeta";
 import { generarCodigoCaja } from "./controladores/generarCodigoCaja";
@@ -24,6 +26,7 @@ export interface CasosDeUso {
   readonly sellar: SellarTarjetaPuerto;
   readonly canjear: CanjearPremioPuerto;
   readonly resumenPanel: ConsultarResumenPanelPuerto;
+  readonly estadisticasPanel: ConsultarEstadisticasPanelPuerto;
 }
 
 export interface ConfigHttp {
@@ -65,6 +68,7 @@ export function crearApp(casos: CasosDeUso, config: ConfigHttp): Express {
   app.post("/sellos", sellarTarjeta(casos.sellar));
   app.post("/canjes", soloCaja, canjearPremio(casos.canjear));
   app.get("/panel/resumen", soloDueno, consultarResumenPanel(casos.resumenPanel));
+  app.get("/panel/estadisticas", soloDueno, consultarEstadisticasPanel(casos.estadisticasPanel));
 
   app.use((_req, _res, next) => next(new RutaNoEncontradaError()));
   app.use(manejadorDeErrores(config.registro));

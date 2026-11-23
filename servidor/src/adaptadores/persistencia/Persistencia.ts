@@ -1,3 +1,4 @@
+import type { ConsultaEstadisticas } from "../../puertos/salida/ConsultaEstadisticas";
 import type { ConsultaResumen } from "../../puertos/salida/ConsultaResumen";
 import type { RepositorioCanjes } from "../../puertos/salida/RepositorioCanjes";
 import type { RepositorioClientes } from "../../puertos/salida/RepositorioClientes";
@@ -16,4 +17,6 @@ export interface Persistencia {
   readonly usados: RepositorioCodigosUsados;
   /** Lectura para el panel del dueño. */
   readonly resumen: ConsultaResumen;
+  /** Lectura de los últimos días para el panel del dueño. */
+  readonly estadisticas: ConsultaEstadisticas;
 }

@@ -259,6 +259,34 @@ describe("GET /panel/resumen (solo el dueño)", () => {
   });
 });
 
+describe("GET /panel/estadisticas (solo el dueño)", () => {
+  const conClaveDueno = { "x-clave-dueno": CLAVE_DUENO };
+
+  it("sin clave devuelve 401 y la clave de la caja tampoco sirve", async () => {
+    api = await montarApi();
+    expect((await api.llamar("GET", "/panel/estadisticas")).estado).toBe(401);
+    expect((await api.llamar("GET", "/panel/estadisticas", undefined, conClave)).estado).toBe(401);
+  });
+
+  it("con la clave del dueño devuelve los 7 días y no se guarda en caché", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/panel/estadisticas", undefined, conClaveDueno);
+    expect(r.estado).toBe(200);
+    expect(r.encabezados.get("cache-control")).toBe("no-store");
+    expect(r.cuerpo.dias).toHaveLength(7);
+    expect(r.cuerpo.dias.at(-1)).toEqual({ fecha: "2026-11-25", sellos: 0, visitas: 0, canjes: 0, clientesNuevos: 0 });
+    expect(r.cuerpo.totales).toEqual({ sellos: 0, visitas: 0, canjes: 0, clientesNuevos: 0 });
+  });
+
+  it("refleja un sello recién puesto en el día de hoy", async () => {
+    api = await montarApi();
+    const { token } = (await api.llamar("POST", "/clientes", { nombre: "Ana", telefono: "300", autorizaDatos: true })).cuerpo;
+    await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
+    const r = await api.llamar("GET", "/panel/estadisticas", undefined, conClaveDueno);
+    expect(r.cuerpo.dias.at(-1)).toMatchObject({ fecha: "2026-11-25", sellos: 1, visitas: 1, clientesNuevos: 1 });
+  });
+});
+
 describe("configuración de las claves", () => {
   const casos = {} as unknown as CasosDeUso;
   const base = { origenesPermitidos: [], registro: new RegistroErroresEspia() };

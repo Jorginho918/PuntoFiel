@@ -9,6 +9,7 @@ import { GeneradorUuid } from "./adaptadores/identificadores/GeneradorUuid";
 import { QRDinamicoFirmado } from "./adaptadores/lectores/QRDinamicoFirmado";
 import { PublicadorEnMemoria } from "./adaptadores/notificaciones/PublicadorEnMemoria";
 import { RegistroConsola } from "./adaptadores/notificaciones/RegistroConsola";
+import { MemoriaConsultaEstadisticas } from "./adaptadores/persistencia/MemoriaConsultaEstadisticas";
 import { MemoriaConsultaResumen } from "./adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioCanjes } from "./adaptadores/persistencia/MemoriaRepositorioCanjes";
 import { MemoriaRepositorioClientes } from "./adaptadores/persistencia/MemoriaRepositorioClientes";
@@ -22,6 +23,7 @@ import { RelojSistema } from "./adaptadores/reloj/RelojSistema";
 import { FabricaPWA } from "./adaptadores/tarjetas/FabricaPWA";
 import { ActualizadorTarjetaDigital } from "./aplicacion/ActualizadorTarjetaDigital";
 import { CanjearPremio } from "./aplicacion/CanjearPremio";
+import { ConsultarEstadisticasPanel } from "./aplicacion/ConsultarEstadisticasPanel";
 import { ConsultarResumenPanel } from "./aplicacion/ConsultarResumenPanel";
 import { ConsultarTarjeta } from "./aplicacion/ConsultarTarjeta";
 import { GenerarCodigoCaja } from "./aplicacion/GenerarCodigoCaja";
@@ -80,6 +82,7 @@ const PERSISTENCIAS: Record<string, CrearPersistencia> = {
       digitales: new MemoriaRepositorioTarjetasDigitales(),
       usados: new MemoriaRepositorioCodigosUsados(reloj),
       resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
+      estadisticas: new MemoriaConsultaEstadisticas({ clientes, movimientos, canjes }),
     };
   },
   supabase: (env) =>
@@ -174,6 +177,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
         generador,
       }),
       resumenPanel: new ConsultarResumenPanel({ resumen: persistencia.resumen, reloj }),
+      estadisticasPanel: new ConsultarEstadisticasPanel({ estadisticas: persistencia.estadisticas, reloj }),
     },
     {
       claveCaja: requerida(env, "CLAVE_CAJA"),

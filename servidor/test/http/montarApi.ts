@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { PublicadorEnMemoria } from "../../src/adaptadores/notificaciones/PublicadorEnMemoria";
 import { QRDinamicoFirmado } from "../../src/adaptadores/lectores/QRDinamicoFirmado";
 import { crearApp, type CasosDeUso } from "../../src/adaptadores/http/crearApp";
+import { MemoriaConsultaEstadisticas } from "../../src/adaptadores/persistencia/MemoriaConsultaEstadisticas";
 import { MemoriaConsultaResumen } from "../../src/adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioClientes } from "../../src/adaptadores/persistencia/MemoriaRepositorioClientes";
 import { MemoriaRepositorioCanjes } from "../../src/adaptadores/persistencia/MemoriaRepositorioCanjes";
@@ -13,6 +14,7 @@ import { MemoriaRepositorioTarjetasDigitales } from "../../src/adaptadores/persi
 import { RelojFijo } from "../../src/adaptadores/reloj/RelojFijo";
 import { FabricaPWA } from "../../src/adaptadores/tarjetas/FabricaPWA";
 import { CanjearPremio } from "../../src/aplicacion/CanjearPremio";
+import { ConsultarEstadisticasPanel } from "../../src/aplicacion/ConsultarEstadisticasPanel";
 import { ConsultarResumenPanel } from "../../src/aplicacion/ConsultarResumenPanel";
 import { ConsultarTarjeta } from "../../src/aplicacion/ConsultarTarjeta";
 import { GenerarCodigoCaja } from "../../src/aplicacion/GenerarCodigoCaja";
@@ -76,6 +78,10 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
     }),
     resumenPanel: new ConsultarResumenPanel({
       resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
+      reloj,
+    }),
+    estadisticasPanel: new ConsultarEstadisticasPanel({
+      estadisticas: new MemoriaConsultaEstadisticas({ clientes, movimientos, canjes }),
       reloj,
     }),
     ...sobrescribir,

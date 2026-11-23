@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Persistencia } from "../Persistencia";
+import { SupabaseConsultaEstadisticas } from "./SupabaseConsultaEstadisticas";
 import { SupabaseConsultaResumen } from "./SupabaseConsultaResumen";
 import { SupabaseRepositorioCanjes } from "./SupabaseRepositorioCanjes";
 import { SupabaseRepositorioClientes } from "./SupabaseRepositorioClientes";
@@ -17,5 +18,6 @@ export function crearRepositoriosSupabase(db: SupabaseClient): Persistencia {
     digitales: new SupabaseRepositorioTarjetasDigitales(db),
     usados: new SupabaseRepositorioCodigosUsados(db),
     resumen: new SupabaseConsultaResumen(db),
+    estadisticas: new SupabaseConsultaEstadisticas(db),
   };
 }

@@ -8,6 +8,7 @@ import { EstadoPremioDisponible } from "../../src/dominio/EstadoPremioDisponible
 import { MovimientoSello } from "../../src/dominio/MovimientoSello";
 import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { Tarjeta } from "../../src/dominio/Tarjeta";
+import type { ConsultaEstadisticas } from "../../src/puertos/salida/ConsultaEstadisticas";
 import type { ConsultaResumen } from "../../src/puertos/salida/ConsultaResumen";
 import type { RepositorioCanjes } from "../../src/puertos/salida/RepositorioCanjes";
 import type { RepositorioClientes } from "../../src/puertos/salida/RepositorioClientes";
@@ -24,6 +25,7 @@ export interface Repositorios {
   readonly digitales: RepositorioTarjetasDigitales;
   readonly usados: RepositorioCodigosUsados;
   readonly resumen: ConsultaResumen;
+  readonly estadisticas: ConsultaEstadisticas;
 }
 
 const normal = new SelloNormal();
@@ -249,6 +251,56 @@ export function contratoRepositorios(nombre: string, crear: () => Promise<Reposi
         expect(ultimosCanjes.length).toBeLessThanOrEqual(10);
         expect(ultimosCanjes[0]).toMatchObject({ nombreCliente: nombre, recompensa: "Café gratis" });
         expect(ultimosCanjes[0]?.fecha.getTime()).toBe(fecha.getTime());
+      });
+    });
+
+    describe("estadísticas del panel", () => {
+      // Dos días contiguos en 2032: nada más los usa. Se compara por diferencias, como el resumen.
+      const DIA_1 = { desde: new Date("2032-03-10T05:00:00Z"), hasta: new Date("2032-03-11T05:00:00Z") };
+      const DIA_2 = { desde: DIA_1.hasta, hasta: new Date("2032-03-12T05:00:00Z") };
+      const en = (periodo: { desde: Date }, minutos: number) => new Date(periodo.desde.getTime() + minutos * 60_000);
+
+      it("sin periodos devuelve una lista vacía", async () => {
+        expect(await r.estadisticas.porPeriodo([])).toEqual([]);
+      });
+
+      it("devuelve un resultado por periodo, en el mismo orden que se pidieron", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        const antes = await r.estadisticas.porPeriodo([DIA_1, DIA_2]);
+        const movimiento = (cantidad: number, fecha: Date) =>
+          r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, tarjeta.id, cantidad, fecha, "qr_dinamico"));
+        await movimiento(1, en(DIA_1, 60));
+        await movimiento(2, en(DIA_2, 60));
+        await movimiento(4, en(DIA_2, 120));
+        const despues = await r.estadisticas.porPeriodo([DIA_1, DIA_2]);
+        expect(despues).toHaveLength(2);
+        expect([despues[0]!.sellos - antes[0]!.sellos, despues[0]!.visitas - antes[0]!.visitas]).toEqual([1, 1]);
+        expect([despues[1]!.sellos - antes[1]!.sellos, despues[1]!.visitas - antes[1]!.visitas]).toEqual([6, 2]);
+
+        const alReves = await r.estadisticas.porPeriodo([DIA_2, DIA_1]);
+        expect(alReves[0]).toEqual(despues[1]);
+        expect(alReves[1]).toEqual(despues[0]);
+      });
+
+      it("el inicio de un periodo cuenta y el fin no: un instante pertenece a un solo día", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        const antes = await r.estadisticas.porPeriodo([DIA_1, DIA_2]);
+        await r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, tarjeta.id, 1, DIA_2.desde, "qr_dinamico"));
+        const despues = await r.estadisticas.porPeriodo([DIA_1, DIA_2]);
+        expect(despues[0]!.visitas - antes[0]!.visitas).toBe(0);
+        expect(despues[1]!.visitas - antes[1]!.visitas).toBe(1);
+      });
+
+      it("cuenta los canjes y los clientes nuevos de cada periodo", async () => {
+        const { tarjeta } = await nuevaTarjeta(r);
+        const antes = await r.estadisticas.porPeriodo([DIA_1, DIA_2]);
+        await r.canjes.guardar(new Canje(`k-${randomUUID()}`, tarjeta.id, "Café gratis", en(DIA_1, 30)));
+        await r.clientes.guardar(new Cliente(`c-${randomUUID()}`, "Luis", "301", en(DIA_2, 30)));
+        await r.clientes.guardar(new Cliente(`c-${randomUUID()}`, "Eva", "302", en(DIA_2, 31)));
+        const despues = await r.estadisticas.porPeriodo([DIA_1, DIA_2]);
+        expect(despues[0]!.canjes - antes[0]!.canjes).toBe(1);
+        expect(despues[1]!.canjes - antes[1]!.canjes).toBe(0);
+        expect(despues[1]!.clientesNuevos - antes[1]!.clientesNuevos).toBe(2);
       });
     });
 
