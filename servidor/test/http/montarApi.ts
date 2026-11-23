@@ -32,7 +32,6 @@ import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { GeneradorSecuencial, RegistroErroresEspia } from "../aplicacion/dobles";
 
 export const CLAVE_CAJA = "clave-de-la-caja-1234";
-export const CLAVE_DUENO = "clave-del-dueno-5678";
 export const ORIGEN_PERMITIDO = "https://puntofiel.pages.dev";
 const MIERCOLES_10AM = new Date("2026-11-25T15:00:00Z");
 
@@ -94,7 +93,6 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
 
   const app = crearApp(casos, {
     claveCaja: CLAVE_CAJA,
-    claveDueno: CLAVE_DUENO,
     origenesPermitidos: [ORIGEN_PERMITIDO],
     registro,
   });

@@ -185,7 +185,6 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
     },
     {
       claveCaja: requerida(env, "CLAVE_CAJA"),
-      claveDueno: requerida(env, "CLAVE_DUENO"),
       origenesPermitidos: lista(env, "ORIGENES_PERMITIDOS"),
       registro,
     },

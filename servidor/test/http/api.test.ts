@@ -4,7 +4,7 @@ import { EstadoPremioDisponible } from "../../src/dominio/EstadoPremioDisponible
 import { Tarjeta } from "../../src/dominio/Tarjeta";
 import { crearApp, type CasosDeUso } from "../../src/adaptadores/http/crearApp";
 import { RegistroErroresEspia } from "../aplicacion/dobles";
-import { CLAVE_CAJA, CLAVE_DUENO, montarApi, ORIGEN_PERMITIDO } from "./montarApi";
+import { CLAVE_CAJA, montarApi, ORIGEN_PERMITIDO } from "./montarApi";
 
 type Api = Awaited<ReturnType<typeof montarApi>>;
 let api: Api;
@@ -207,24 +207,22 @@ describe("POST /canjes (solo la caja)", () => {
   });
 });
 
-describe("GET /panel/resumen (solo el dueño)", () => {
-  const conClaveDueno = { "x-clave-dueno": CLAVE_DUENO };
-
+describe("GET /panel/resumen (con la clave de la caja)", () => {
   it("sin clave devuelve 401", async () => {
     api = await montarApi();
     const r = await api.llamar("GET", "/panel/resumen");
     expect([r.estado, r.cuerpo.error.tipo]).toEqual([401, "NoAutorizadoError"]);
   });
 
-  it("la clave de la caja NO sirve: el cajero no ve el panel", async () => {
+  it("la clave del dueño de antes ya no existe: X-Clave-Dueno no abre el panel", async () => {
     api = await montarApi();
-    const r = await api.llamar("GET", "/panel/resumen", undefined, conClave);
+    const r = await api.llamar("GET", "/panel/resumen", undefined, { "x-clave-dueno": "una-clave-cualquiera-1234" });
     expect(r.estado).toBe(401);
   });
 
-  it("con la clave del dueño devuelve el resumen, sin guardarse en caché", async () => {
+  it("con la clave de la caja devuelve el resumen, sin guardarse en caché", async () => {
     api = await montarApi();
-    const r = await api.llamar("GET", "/panel/resumen", undefined, conClaveDueno);
+    const r = await api.llamar("GET", "/panel/resumen", undefined, conClave);
     expect(r.estado).toBe(200);
     expect(r.encabezados.get("cache-control")).toBe("no-store");
     expect(r.cuerpo).toEqual({
@@ -243,7 +241,7 @@ describe("GET /panel/resumen (solo el dueño)", () => {
     await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
     await api.tarjetas.guardar(new Tarjeta(tarjetaId, clienteId, token, 10, new EstadoPremioDisponible()));
 
-    const antes = (await api.llamar("GET", "/panel/resumen", undefined, conClaveDueno)).cuerpo;
+    const antes = (await api.llamar("GET", "/panel/resumen", undefined, conClave)).cuerpo;
     expect(antes).toMatchObject({
       clientes: { totales: 1, nuevosHoy: 1 },
       hoy: { sellos: 1, visitas: 1, canjes: 0 },
@@ -251,7 +249,7 @@ describe("GET /panel/resumen (solo el dueño)", () => {
     });
 
     await api.llamar("POST", "/canjes", { token }, conClave);
-    const despues = (await api.llamar("GET", "/panel/resumen", undefined, conClaveDueno)).cuerpo;
+    const despues = (await api.llamar("GET", "/panel/resumen", undefined, conClave)).cuerpo;
     expect(despues).toMatchObject({ hoy: { canjes: 1 }, canjesTotales: 1, premiosPendientes: 0 });
     expect(despues.ultimosCanjes).toEqual([
       { nombreCliente: "Ana", recompensa: "Café gratis", fecha: "2026-11-25T15:00:00.000Z" },
@@ -259,18 +257,15 @@ describe("GET /panel/resumen (solo el dueño)", () => {
   });
 });
 
-describe("GET /panel/estadisticas (solo el dueño)", () => {
-  const conClaveDueno = { "x-clave-dueno": CLAVE_DUENO };
-
-  it("sin clave devuelve 401 y la clave de la caja tampoco sirve", async () => {
+describe("GET /panel/estadisticas (con la clave de la caja)", () => {
+  it("sin clave devuelve 401", async () => {
     api = await montarApi();
     expect((await api.llamar("GET", "/panel/estadisticas")).estado).toBe(401);
-    expect((await api.llamar("GET", "/panel/estadisticas", undefined, conClave)).estado).toBe(401);
   });
 
-  it("con la clave del dueño devuelve los 7 días y no se guarda en caché", async () => {
+  it("con la clave de la caja devuelve los 7 días y no se guarda en caché", async () => {
     api = await montarApi();
-    const r = await api.llamar("GET", "/panel/estadisticas", undefined, conClaveDueno);
+    const r = await api.llamar("GET", "/panel/estadisticas", undefined, conClave);
     expect(r.estado).toBe(200);
     expect(r.encabezados.get("cache-control")).toBe("no-store");
     expect(r.cuerpo.dias).toHaveLength(7);
@@ -282,23 +277,20 @@ describe("GET /panel/estadisticas (solo el dueño)", () => {
     api = await montarApi();
     const { token } = (await api.llamar("POST", "/clientes", { nombre: "Ana", telefono: "300", autorizaDatos: true })).cuerpo;
     await api.llamar("POST", "/sellos", { token, codigo: await nuevoCodigo(api) });
-    const r = await api.llamar("GET", "/panel/estadisticas", undefined, conClaveDueno);
+    const r = await api.llamar("GET", "/panel/estadisticas", undefined, conClave);
     expect(r.cuerpo.dias.at(-1)).toMatchObject({ fecha: "2026-11-25", sellos: 1, visitas: 1, clientesNuevos: 1 });
   });
 });
 
-describe("GET /panel/clientes (solo el dueño)", () => {
-  const conClaveDueno = { "x-clave-dueno": CLAVE_DUENO };
-
-  it("sin clave devuelve 401 y la clave de la caja tampoco sirve", async () => {
+describe("GET /panel/clientes (con la clave de la caja)", () => {
+  it("sin clave devuelve 401", async () => {
     api = await montarApi();
     expect((await api.llamar("GET", "/panel/clientes")).estado).toBe(401);
-    expect((await api.llamar("GET", "/panel/clientes", undefined, conClave)).estado).toBe(401);
   });
 
   it("sin clientes devuelve una lista vacía y no se guarda en caché", async () => {
     api = await montarApi();
-    const r = await api.llamar("GET", "/panel/clientes", undefined, conClaveDueno);
+    const r = await api.llamar("GET", "/panel/clientes", undefined, conClave);
     expect(r.estado).toBe(200);
     expect(r.encabezados.get("cache-control")).toBe("no-store");
     expect(r.cuerpo).toEqual({ clientes: [], hayMas: false });
@@ -310,10 +302,10 @@ describe("GET /panel/clientes (solo el dueño)", () => {
     await api.llamar("POST", "/clientes", { ...persona, nombre: "Luis Pérez", telefono: "3109998888" });
     await api.llamar("POST", "/sellos", { token: ana.token, codigo: await nuevoCodigo(api) });
 
-    const todos = await api.llamar("GET", "/panel/clientes", undefined, conClaveDueno);
+    const todos = await api.llamar("GET", "/panel/clientes", undefined, conClave);
     expect(todos.cuerpo.clientes).toHaveLength(2);
 
-    const buscada = await api.llamar("GET", "/panel/clientes?buscar=g%C3%B3mez", undefined, conClaveDueno);
+    const buscada = await api.llamar("GET", "/panel/clientes?buscar=g%C3%B3mez", undefined, conClave);
     expect(buscada.cuerpo.clientes).toHaveLength(1);
     expect(buscada.cuerpo.clientes[0]).toMatchObject({ nombre: "Ana Gómez", sellos: 1, estado: "activa" });
     expect(buscada.cuerpo.clientes[0].ultimaVisita).toBe("2026-11-25T15:00:00.000Z");
@@ -321,7 +313,7 @@ describe("GET /panel/clientes (solo el dueño)", () => {
 
   it("si el buscador llega repetido o raro no se rompe", async () => {
     api = await montarApi();
-    const r = await api.llamar("GET", "/panel/clientes?buscar=a&buscar=b", undefined, conClaveDueno);
+    const r = await api.llamar("GET", "/panel/clientes?buscar=a&buscar=b", undefined, conClave);
     expect(r.estado).toBe(200);
   });
 });
@@ -330,12 +322,8 @@ describe("configuración de las claves", () => {
   const casos = {} as unknown as CasosDeUso;
   const base = { origenesPermitidos: [], registro: new RegistroErroresEspia() };
 
-  it("la clave del dueño debe ser distinta a la de la caja", () => {
-    expect(() => crearApp(casos, { ...base, claveCaja: CLAVE_CAJA, claveDueno: CLAVE_CAJA })).toThrow(/distinta/);
-  });
-
-  it("la clave del dueño no puede ser corta", () => {
-    expect(() => crearApp(casos, { ...base, claveCaja: CLAVE_CAJA, claveDueno: "corta" })).toThrow(/dueño/);
+  it("la clave de la caja no puede ser corta", () => {
+    expect(() => crearApp(casos, { ...base, claveCaja: "corta" })).toThrow(/caja/);
   });
 });
 

@@ -33,10 +33,8 @@ export interface CasosDeUso {
 }
 
 export interface ConfigHttp {
-  /** Clave de la tablet y del cajero (QR y canjes). */
+  /** Clave de la tablet y del cajero: abre el QR, los canjes y también el panel con las estadísticas. */
   readonly claveCaja: string;
-  /** Clave del dueño (panel). Debe ser distinta a la de la caja: el cajero no ve el panel. */
-  readonly claveDueno: string;
   /** Webs autorizadas a llamar a la API desde el navegador. */
   readonly origenesPermitidos: readonly string[];
   readonly registro: RegistroErrores;
@@ -48,14 +46,7 @@ export function crearApp(casos: CasosDeUso, config: ConfigHttp): Express {
   if (config.claveCaja.length < LARGO_MINIMO_CLAVE) {
     throw new Error(`La clave de la caja debe tener al menos ${LARGO_MINIMO_CLAVE} caracteres`);
   }
-  if (config.claveDueno.length < LARGO_MINIMO_CLAVE) {
-    throw new Error(`La clave del dueño debe tener al menos ${LARGO_MINIMO_CLAVE} caracteres`);
-  }
-  if (config.claveDueno === config.claveCaja) {
-    throw new Error("La clave del dueño debe ser distinta a la de la caja");
-  }
   const soloCaja = exigirClave("x-clave-caja", config.claveCaja);
-  const soloDueno = exigirClave("x-clave-dueno", config.claveDueno);
 
   const app = express();
   app.disable("x-powered-by");
@@ -70,9 +61,9 @@ export function crearApp(casos: CasosDeUso, config: ConfigHttp): Express {
   app.get("/caja/qr", soloCaja, generarCodigoCaja(casos.generarCodigo));
   app.post("/sellos", sellarTarjeta(casos.sellar));
   app.post("/canjes", soloCaja, canjearPremio(casos.canjear));
-  app.get("/panel/resumen", soloDueno, consultarResumenPanel(casos.resumenPanel));
-  app.get("/panel/estadisticas", soloDueno, consultarEstadisticasPanel(casos.estadisticasPanel));
-  app.get("/panel/clientes", soloDueno, listarClientesPanel(casos.clientesPanel));
+  app.get("/panel/resumen", soloCaja, consultarResumenPanel(casos.resumenPanel));
+  app.get("/panel/estadisticas", soloCaja, consultarEstadisticasPanel(casos.estadisticasPanel));
+  app.get("/panel/clientes", soloCaja, listarClientesPanel(casos.clientesPanel));
 
   app.use((_req, _res, next) => next(new RutaNoEncontradaError()));
   app.use(manejadorDeErrores(config.registro));

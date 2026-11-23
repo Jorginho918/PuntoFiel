@@ -23,7 +23,7 @@ export function cors(origenesPermitidos: readonly string[]): RequestHandler {
       res.setHeader("Access-Control-Allow-Origin", origen);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Clave-Caja, X-Clave-Dueno");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Clave-Caja");
       // El navegador recuerda el permiso 2 horas (el máximo de Chrome) y no repite el preflight en cada sello.
       res.setHeader("Access-Control-Max-Age", "7200");
     }

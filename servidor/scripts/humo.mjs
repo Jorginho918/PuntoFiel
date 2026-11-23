@@ -4,7 +4,7 @@
 //   BASE=https://puntofiel-api.onrender.com ORIGEN=https://puntofiel.pages.dev npm run humo
 //   (solo comprobaciones públicas: no necesita ninguna clave)
 //
-//   BASE=... ORIGEN=... CLAVE_CAJA=... CLAVE_DUENO=... npm run humo
+//   BASE=... ORIGEN=... CLAVE_CAJA=... npm run humo
 //   (además recorre el flujo completo; CREA un cliente "Prueba de humo" en esa base de datos)
 //
 // Limpieza en Supabase (SQL Editor):  delete from clientes where nombre = 'Prueba de humo';
@@ -12,7 +12,6 @@
 const BASE = (process.env.BASE ?? "http://127.0.0.1:3000").replace(/\/+$/, "");
 const ORIGEN = process.env.ORIGEN;
 const CLAVE_CAJA = process.env.CLAVE_CAJA;
-const CLAVE_DUENO = process.env.CLAVE_DUENO;
 
 async function pedir(metodo, ruta, { cuerpo, encabezados = {} } = {}) {
   const r = await fetch(BASE + ruta, {
@@ -79,16 +78,15 @@ if (ORIGEN) {
   console.log("(Sin ORIGEN no se comprueba CORS. Pásalo así: ORIGEN=https://tu-sitio.pages.dev)\n");
 }
 
-// --- Recorrido autenticado (solo si se dieron las dos claves) ---
-if (CLAVE_CAJA && CLAVE_DUENO) {
+// --- Recorrido autenticado (solo si se dio la clave de la caja) ---
+if (CLAVE_CAJA) {
   const caja = { "x-clave-caja": CLAVE_CAJA };
-  const dueno = { "x-clave-dueno": CLAVE_DUENO };
 
-  comprobar("la clave de la caja NO abre el panel", 401, (await pedir("GET", "/panel/resumen", { encabezados: caja })).estado);
-  comprobar("la clave del dueño NO abre la caja", 401, (await pedir("GET", "/caja/qr", { encabezados: dueno })).estado);
-
-  const antes = (await pedir("GET", "/panel/resumen", { encabezados: dueno })).json;
-  comprobar("el panel responde con la clave del dueño", true, antes?.clientes?.totales !== undefined);
+  comprobar("el panel sin clave responde 401", 401, (await pedir("GET", "/panel/resumen")).estado);
+  const antes = (await pedir("GET", "/panel/resumen", { encabezados: caja })).json;
+  comprobar("el panel responde con la clave de la caja", true, antes?.clientes?.totales !== undefined);
+  comprobar("las estadísticas responden con la clave de la caja", 7, (await pedir("GET", "/panel/estadisticas", { encabezados: caja })).json?.dias?.length);
+  comprobar("la lista de clientes responde con la clave de la caja", true, Array.isArray((await pedir("GET", "/panel/clientes", { encabezados: caja })).json?.clientes));
 
   const alta = await pedir("POST", "/clientes", { cuerpo: { nombre: "Prueba de humo", telefono: "3000000000", autorizaDatos: true } });
   comprobar("inscribir un cliente (201) y recibir su tarjeta digital", [201, "pwa"], [alta.estado, alta.json?.tarjetaDigital?.tipo]);
@@ -107,12 +105,12 @@ if (CLAVE_CAJA && CLAVE_DUENO) {
   const consulta = await pedir("GET", `/tarjetas/${encodeURIComponent(alta.json?.token ?? "")}`);
   comprobar("consultar la tarjeta devuelve el nombre del cliente", "Prueba de humo", consulta.json?.nombreCliente);
 
-  const despues = (await pedir("GET", "/panel/resumen", { encabezados: dueno })).json;
+  const despues = (await pedir("GET", "/panel/resumen", { encabezados: caja })).json;
   comprobar("el panel ya cuenta al cliente nuevo", true, despues?.clientes?.totales === (antes?.clientes?.totales ?? 0) + 1);
 
   console.log("Se creó un cliente 'Prueba de humo'. Bórralo después (ver el SQL al inicio de este archivo).\n");
 } else {
-  console.log("(Sin CLAVE_CAJA y CLAVE_DUENO solo se hicieron las comprobaciones públicas.)\n");
+  console.log("(Sin CLAVE_CAJA solo se hicieron las comprobaciones públicas.)\n");
 }
 
 for (const r of resultados) {

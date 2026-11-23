@@ -28,8 +28,6 @@ services:
         sync: false
       - key: CLAVE_CAJA
         sync: false
-      - key: CLAVE_DUENO
-        sync: false
       # Dirección exacta de la web en Cloudflare Pages, con https y sin barra final.
       - key: ORIGENES_PERMITIDOS
         sync: false
