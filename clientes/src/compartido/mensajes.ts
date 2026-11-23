@@ -25,6 +25,11 @@ const MENSAJES_POR_TIPO: Readonly<Record<string, string>> = {
   ErrorInterno: "El servidor tuvo un problema. Intenta en un momento.",
 };
 
+/** El aviso que se ve un momento cuando el sello se suma, por ejemplo "+1 sello · llevas 3". */
+export function mensajeSelloAgregado(cantidadSumada: number, sellos: number): string {
+  return `+${cantidadSumada} ${cantidadSumada === 1 ? "sello" : "sellos"} · llevas ${sellos}`;
+}
+
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ErrorDeRed) return "No hay conexión. Revisa tu internet e intenta de nuevo.";
   if (error instanceof ErrorDeApi) return MENSAJES_POR_TIPO[error.tipo] ?? GENERICO;

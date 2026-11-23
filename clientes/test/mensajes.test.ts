@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ErrorDeApi, ErrorDeRed } from "../src/compartido/api";
-import { mensajeDeError } from "../src/compartido/mensajes";
+import { mensajeDeError, mensajeSelloAgregado } from "../src/compartido/mensajes";
 
 /** Todos los errores que el servidor puede devolver (manejadorDeErrores.ts). */
 const TIPOS_DEL_SERVIDOR = [
@@ -46,5 +46,15 @@ describe("mensajeDeError", () => {
   it("el rechazo antitrampa explica qué hacer", () => {
     expect(mensajeDeError(new ErrorDeApi(429, "SelloDemasiadoProntoError", "x"))).toContain("Espera");
     expect(mensajeDeError(new ErrorDeApi(429, "LimiteDiarioError", "x"))).toContain("mañana");
+  });
+});
+
+describe("mensajeSelloAgregado", () => {
+  it("dice cuántos sellos se sumaron y cuántos lleva la tarjeta", () => {
+    expect(mensajeSelloAgregado(1, 3)).toBe("+1 sello · llevas 3");
+  });
+
+  it("usa el plural cuando se suma más de uno (por ejemplo, el doble sello)", () => {
+    expect(mensajeSelloAgregado(2, 5)).toBe("+2 sellos · llevas 5");
   });
 });

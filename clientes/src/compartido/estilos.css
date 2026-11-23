@@ -108,6 +108,8 @@ button.enlace:hover:not(:disabled) { background: none; color: var(--cafe-oscuro)
 
 /* Avisos que dependen del estado: los muestra el CSS, no un if en el código */
 .aviso-premio, .aviso-bloqueada { display: none; border-radius: 10px; padding: .8rem 1rem; margin-bottom: 1rem; font-weight: 600; }
+.aviso-sello { display: grid; gap: .15rem; background: #e3f1e3; border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: .7rem 1rem; margin-bottom: 1rem; }
+.aviso-sello strong { font-weight: 700; }
 .aviso-premio { background: #fff3d9; border: 2px solid var(--acento); }
 .aviso-bloqueada { background: #fbe4e0; border: 2px solid var(--error); }
 [data-estado="premio_disponible"] .aviso-premio { display: block; }

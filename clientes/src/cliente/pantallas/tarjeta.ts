@@ -9,17 +9,24 @@ import type { Contexto } from "../contexto";
 import { encabezado } from "./encabezado";
 
 const ACTUALIZAR_CADA_MS = 15_000;
+const AVISO_VISIBLE_MS = 5_000;
+
+/** Un aviso breve que se muestra arriba de la tarjeta y se quita solo (por ejemplo, "¡Sello agregado!"). */
+export interface AvisoTarjeta {
+  readonly titulo: string;
+  readonly detalle: string;
+}
 
 /** La tarjeta del cliente: sellos, estado, QR para canjear e historial. Se actualiza sola. */
-export function pantallaTarjeta(c: Contexto, token: string): void {
+export function pantallaTarjeta(c: Contexto, token: string, aviso?: AvisoTarjeta): void {
   mostrar(c.raiz, encabezado(), el("p", { class: "suave", role: "status", "data-pantalla": "tarjeta" }, "Cargando tu tarjeta…"));
-  void cargar(c, token);
+  void cargar(c, token, aviso);
   programarActualizacion(c, token);
 }
 
-async function cargar(c: Contexto, token: string): Promise<void> {
+async function cargar(c: Contexto, token: string, aviso?: AvisoTarjeta): Promise<void> {
   try {
-    dibujar(c, token, await c.api.consultar(token));
+    dibujar(c, token, await c.api.consultar(token), aviso);
   } catch (error) {
     dibujarError(c, token, error);
   }
@@ -46,7 +53,7 @@ function programarActualizacion(c: Contexto, token: string): void {
   detenerRefrescoAnterior = detener;
 }
 
-function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
+function dibujar(c: Contexto, token: string, t: RespuestaTarjeta, aviso?: AvisoTarjeta): void {
   const lienzo = el("canvas", { width: "260", height: "260", role: "img", "aria-label": "Tu código QR para canjear" });
   void dibujarQR(lienzo, token);
 
@@ -62,6 +69,7 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
     el(
       "div",
       { "data-pantalla": "tarjeta", "data-estado": t.estado },
+      avisoVisible(aviso),
       el(
         "section",
         { class: "tarjeta" },
@@ -102,6 +110,14 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
       ),
     ),
   );
+}
+
+/** El aviso se quita solo a los pocos segundos; la tarjeta se queda. */
+function avisoVisible(aviso?: AvisoTarjeta): HTMLElement | null {
+  if (aviso === undefined) return null;
+  const caja = el("div", { class: "aviso-sello", role: "status" }, el("strong", {}, aviso.titulo), el("span", {}, aviso.detalle));
+  window.setTimeout(() => caja.remove(), AVISO_VISIBLE_MS);
+  return caja;
 }
 
 function dibujarError(c: Contexto, token: string, error: unknown): void {
