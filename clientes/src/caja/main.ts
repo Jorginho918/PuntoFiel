@@ -5,13 +5,13 @@ import { el, mostrar } from "../compartido/dom";
 import { mensajeDeError } from "../compartido/mensajes";
 import { crearPanelDeCanje } from "./canje";
 import { iniciarQrDeCaja } from "./qrDeCaja";
-import { almacenDeSesion, crearSesionDeClave } from "../compartido/sesionClave";
+import { almacenPermanente, crearSesionDeClave } from "../compartido/sesionClave";
 
 const raiz = document.getElementById("app");
 if (raiz === null) throw new Error("Falta el elemento #app en la página");
 
 const api = crearClienteApi(API_URL);
-const almacen = almacenDeSesion();
+const almacen = almacenPermanente();
 const sesion = crearSesionDeClave("claveCaja");
 let detenerQr: (() => void) | undefined;
 

@@ -4,7 +4,7 @@ import { API_URL, NOMBRE_NEGOCIO } from "../compartido/config";
 import { el, mostrar } from "../compartido/dom";
 import { formatearDia, formatearFechaHora, formatearHora } from "../compartido/formato";
 import { mensajeDeError } from "../compartido/mensajes";
-import { almacenDeSesion, crearSesionDeClave } from "../compartido/sesionClave";
+import { almacenPermanente, crearSesionDeClave } from "../compartido/sesionClave";
 import { cifrasDelPanel } from "./cifras";
 
 const ACTUALIZAR_CADA_MS = 30_000;
@@ -13,7 +13,7 @@ const raiz = document.getElementById("app");
 if (raiz === null) throw new Error("Falta el elemento #app en la página");
 
 const api = crearClienteApi(API_URL);
-const almacen = almacenDeSesion();
+const almacen = almacenPermanente();
 const sesion = crearSesionDeClave("claveDueno");
 let detenerRefresco: (() => void) | undefined;
 

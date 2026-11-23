@@ -154,7 +154,7 @@ Después prueba a mano, desde un celular real: abre la web, crea una tarjeta, ab
 | Secreto | Dónde vive | Nunca en |
 | --- | --- | --- |
 | `SUPABASE_SERVICE_KEY`, `CLAVE_CAJA`, `CLAVE_DUENO`, `SECRETO_QR` | Variables de Render | Git, las webs, el chat |
-| Clave de la caja / del dueño al usar las webs | `sessionStorage` (se borra al cerrar la pestaña) | El código, variables `VITE_*` |
+| Clave de la caja / del dueño al usar las webs | `localStorage` del dispositivo (se borra con "Cerrar caja" / "Cerrar panel") | El código, variables `VITE_*` |
 | `VITE_API_URL`, `VITE_NOMBRE_NEGOCIO` | Variables de Cloudflare (son públicas) | — |
 
 Si una clave se filtra: cámbiala en Render (la API se reinicia sola) y, si es la de Supabase, genera una nueva en *Project Settings → API*.

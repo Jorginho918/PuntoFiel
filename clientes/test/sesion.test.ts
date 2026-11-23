@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { crearSesionDeClave } from "../src/compartido/sesionClave";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { almacenPermanente, crearSesionDeClave } from "../src/compartido/sesionClave";
 import type { Almacen } from "../src/compartido/token";
 
 class AlmacenEnMemoria implements Almacen {
@@ -26,6 +26,26 @@ class AlmacenBloqueado implements Almacen {
     throw new DOMException("bloqueado", "SecurityError");
   }
 }
+
+describe("almacenPermanente", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("usa localStorage: la clave sigue ahí al cerrar y volver a abrir la app", () => {
+    const local = new AlmacenEnMemoria();
+    const sesionEfimera = new AlmacenEnMemoria();
+    vi.stubGlobal("window", { localStorage: local, sessionStorage: sesionEfimera });
+    expect(almacenPermanente()).toBe(local);
+  });
+
+  it("si localStorage lanza un error (modo privado), devuelve null y no se rompe", () => {
+    vi.stubGlobal("window", {
+      get localStorage(): never {
+        throw new DOMException("bloqueado", "SecurityError");
+      },
+    });
+    expect(almacenPermanente()).toBeNull();
+  });
+});
 
 describe("crearSesionDeClave", () => {
   it("guarda, lee y olvida la clave", () => {

@@ -1,9 +1,13 @@
 import type { Almacen } from "./token";
 
-/** `sessionStorage` puede no existir o lanzar un error (modo privado, cookies bloqueadas). */
-export function almacenDeSesion(): Almacen | null {
+/**
+ * `localStorage` guarda la clave en este dispositivo hasta que se pulse "Cerrar caja" o
+ * "Cerrar panel": así la app instalada no la pide cada vez. Puede lanzar un error
+ * (modo privado, cookies bloqueadas); en ese caso no se recuerda nada.
+ */
+export function almacenPermanente(): Almacen | null {
   try {
-    return window.sessionStorage;
+    return window.localStorage;
   } catch {
     return null;
   }
@@ -16,9 +20,8 @@ export interface SesionDeClave {
 }
 
 /**
- * Guarda una clave (de la caja o del dueño) solo en sessionStorage: se borra al cerrar
- * la pestaña y no queda en el dispositivo. Cada clave usa su propia casilla. Nunca va
- * en el código ni en variables VITE_.
+ * Guarda una clave (de la caja o del dueño) en el almacenamiento que se le pase. Cada
+ * clave usa su propia casilla. Nunca va en el código ni en variables VITE_.
  */
 export function crearSesionDeClave(nombre: string): SesionDeClave {
   const casilla = `puntofiel.${nombre}`;
