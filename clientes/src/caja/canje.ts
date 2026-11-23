@@ -104,7 +104,7 @@ export function crearPanelDeCanje(o: OpcionesCanje): HTMLElement {
       const r = await o.api.canjear(token, o.clave);
       resultado.replaceChildren();
       campo.value = "";
-      ponerMensaje(`Entregado: ${r.recompensa}. Al cliente le quedan ${r.sellosRestantes} sellos.`, "ok");
+      ponerMensaje(`✓ Entregado: ${r.recompensa}. Al cliente le quedan ${r.sellosRestantes} sellos.`, "ok");
     } catch (error) {
       boton.disabled = false;
       tratarError(error);

@@ -40,6 +40,7 @@ function resultadoError(c: Contexto, titulo: string, mensaje: string, reintentar
     el(
       "section",
       { class: "tarjeta resultado error" },
+      el("div", { class: "icono", "aria-hidden": "true" }, "⚠"),
       el("h1", {}, titulo),
       el("p", { role: "alert" }, mensaje),
       el(
