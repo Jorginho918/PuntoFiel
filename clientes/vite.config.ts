@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Tres páginas: la tarjeta del cliente (raíz), la caja (/caja/) y el panel del dueño (/panel/).
+// Tres páginas: la tarjeta del cliente (raíz), la caja (/caja/) y el panel del dueño (/caja/panel/, dentro de la app de la caja).
 export default defineConfig({
   server: { port: 5173, strictPort: true },
   build: {
@@ -8,7 +8,7 @@ export default defineConfig({
       input: {
         cliente: "index.html",
         caja: "caja/index.html",
-        panel: "panel/index.html",
+        panel: "caja/panel/index.html",
       },
     },
   },

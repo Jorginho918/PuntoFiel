@@ -10,7 +10,7 @@
 
 ```
 Celular / tablet          Cloudflare Pages            Render                  Supabase
-(navegador)         ──►   webs: /  /caja/  /panel/ ─► API (Node + Express) ──► PostgreSQL
+(navegador)         ──►   webs: /  /caja/  /caja/panel/ ─► API (Node + Express) ──► PostgreSQL
                           HTML + TypeScript          hexágono + adaptadores    (solo la API la toca)
 ```
 
@@ -126,7 +126,7 @@ npm run humo
 
 Crea un cliente "Prueba de humo". Se borra con: `delete from clientes where nombre = 'Prueba de humo';` en el SQL Editor.
 
-Después prueba a mano, desde un celular real: abre la web, crea una tarjeta, abre `/caja/` en una tablet, escanea el QR con la cámara y mira el resultado; entra a `/panel/` con la clave del dueño.
+Después prueba a mano, desde un celular real: abre la web, crea una tarjeta, abre `/caja/` en una tablet, escanea el QR con la cámara y mira el resultado; desde la caja pulsa «Panel del dueño» (o abre `/caja/panel/`) y entra con la clave del dueño.
 
 ## 7. Lista para el día de la defensa
 

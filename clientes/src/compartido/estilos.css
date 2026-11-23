@@ -83,6 +83,8 @@ button.secundario { background: transparent; color: var(--cafe); border: 2px sol
 button.secundario:hover:not(:disabled) { background: var(--crema-oscuro); color: var(--cafe-oscuro); }
 button.enlace { background: none; color: var(--cafe); min-height: 2.5rem; text-decoration: underline; font-weight: 600; }
 button.enlace:hover:not(:disabled) { background: none; color: var(--cafe-oscuro); }
+a.enlace { display: inline-flex; align-items: center; min-height: 2.5rem; color: var(--cafe); font-weight: 600; text-decoration: underline; }
+a.enlace:hover { color: var(--cafe-oscuro); }
 
 .mensaje { min-height: 1.4rem; font-weight: 600; }
 .mensaje.error { color: var(--error); }
@@ -130,7 +132,7 @@ ul.historial li:last-child { border-bottom: 0; }
 /* Plan B del canje: separado del botón de la cámara, con una línea fina como divisor. */
 form.pegar-codigo { display: grid; gap: .75rem; margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--crema-oscuro); }
 
-.pie { text-align: center; margin: 1.5rem 0 .5rem; }
+.pie { text-align: center; margin: 1.5rem 0 .5rem; display: flex; justify-content: center; flex-wrap: wrap; gap: 0 1.5rem; }
 
 /* Caja (tablet) */
 main.ancha { max-width: 64rem; }

@@ -85,7 +85,12 @@ function pantallaCaja(clave: string): void {
       ),
       crearPanelDeCanje({ api, clave, alClaveInvalida: () => { sesion.olvidar(almacen); pantallaEntrar("La clave ya no es válida. Vuelve a ingresarla."); } }),
     ),
-    el("p", { class: "pie" }, el("button", { type: "button", class: "enlace", onClick: salir }, "Cerrar caja")),
+    el(
+      "p",
+      { class: "pie" },
+      el("a", { class: "enlace", href: "/caja/panel/" }, "Panel del dueño"),
+      el("button", { type: "button", class: "enlace", onClick: salir }, "Cerrar caja"),
+    ),
   );
 
   detenerQr?.();

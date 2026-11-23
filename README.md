@@ -12,7 +12,7 @@ Sistema de tarjetas de fidelización por sellos. Proyecto Final 1 de IS294 Arqui
 | --- | --- |
 | Tarjeta del cliente | https://puntofiel-8k1.pages.dev/ |
 | Caja (tablet) | https://puntofiel-8k1.pages.dev/caja/ |
-| Panel del dueño | https://puntofiel-8k1.pages.dev/panel/ |
+| Panel del dueño | https://puntofiel-8k1.pages.dev/caja/panel/ (también con el botón «Panel del dueño» de la caja) |
 | API (Render, plan gratis) | https://puntofiel-api.onrender.com (`/salud` para despertarla) |
 
 La API se duerme tras 15 minutos sin uso: la primera petición puede tardar de 30 a 60 s.
@@ -51,7 +51,7 @@ Desde `clientes/` (otro paquete, con su propio `npm install`):
 ```powershell
 npm install
 npm test            # lógica de las webs (cliente de la API, mensajes, token, renovación del QR)
-npm run dev         # http://localhost:5173  (tarjeta del cliente), /caja/ (la tablet) y /panel/ (el dueño)
+npm run dev         # http://localhost:5173  (tarjeta del cliente), /caja/ (la tablet) y /caja/panel/ (el dueño)
 npm run build       # genera dist/ para Cloudflare Pages
 ```
 

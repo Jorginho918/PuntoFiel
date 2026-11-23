@@ -64,6 +64,7 @@ function pantallaEntrar(aviso = ""): void {
       el("p", { class: "suave" }, "Esta clave es distinta a la de la caja."),
       el("form", { onSubmit: entrar }, el("label", { for: "clave" }, "Clave del dueño", clave), mensaje, boton),
     ),
+    el("p", { class: "pie" }, el("a", { class: "enlace", href: "/caja/" }, "Volver a la caja")),
   );
 }
 
@@ -278,7 +279,12 @@ function pantallaPanel(clave: string): void {
     vistaHoy,
     vistaEstadisticas,
     vistaClientes,
-    el("p", { class: "pie" }, el("button", { type: "button", class: "enlace", onClick: () => cerrarSesion() }, "Cerrar panel")),
+    el(
+      "p",
+      { class: "pie" },
+      el("a", { class: "enlace", href: "/caja/" }, "Volver a la caja"),
+      el("button", { type: "button", class: "enlace", onClick: () => cerrarSesion() }, "Cerrar panel"),
+    ),
   );
 
   const refrescar = () => {

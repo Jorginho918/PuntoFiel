@@ -18,7 +18,7 @@ El sistema cubre un solo negocio ("Don Café") con tres clientes que le hablan a
 - Estados de la tarjeta: Activa, Premio disponible, Bloqueada.
 - Canje del premio por el cajero.
 - Tarjeta en Google Wallet (modo demo) y tarjeta web instalable (PWA) con notificación push.
-- Panel del dueño (`/panel/`, con su propia clave): clientes totales y nuevos de hoy, sellos y visitas de hoy, canjes de hoy y totales, premios por entregar y los últimos 10 canjes con el nombre del cliente. Lee de la base de datos y se refresca solo cada 30 s.
+- Panel del dueño (`/caja/panel/`, con su propia clave; se abre desde el botón «Panel del dueño» de la caja y comparten una sola app instalada; la dirección vieja `/panel/` redirige). Tiene tres pestañas: **Hoy** (clientes totales y nuevos de hoy, sellos y visitas de hoy, canjes de hoy y totales, premios por entregar y los últimos 10 canjes con el nombre del cliente), **Estadísticas** (sellos, visitas, canjes y clientes nuevos de los últimos 7 días, con barras) y **Clientes** (lista de los 50 más recientes con sellos, estado de la tarjeta y última visita, con buscador por nombre o teléfono). Lee de la base de datos y se refresca solo cada 30 s.
 - Antes/después: versión con `if/switch` masivos y versión refactorizada.
 
 **Fuera del alcance (adaptador "de ejemplo" o fase 2)**
