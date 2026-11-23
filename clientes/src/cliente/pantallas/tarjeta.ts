@@ -3,6 +3,7 @@ import { el, mostrar } from "../../compartido/dom";
 import { etiquetaDelEstado } from "../../compartido/estados";
 import { formatearFechaHora } from "../../compartido/formato";
 import { mensajeDeError } from "../../compartido/mensajes";
+import { urlDeTarjeta } from "../../compartido/enlaces";
 import { dibujarQR } from "../../compartido/qr";
 import { guardarTarjeta } from "../../compartido/tarjetaGuardada";
 import { olvidarToken } from "../../compartido/token";
@@ -128,11 +129,39 @@ function dibujar(c: Contexto, token: string, t: RespuestaTarjeta): void {
       el(
         "section",
         { class: "tarjeta" },
+        el("h2", {}, "Tu enlace"),
+        el("p", { class: "suave" }, "Con este enlace abres tu tarjeta en otro celular. Es solo tuyo: no lo compartas."),
+        botonCopiarEnlace(token),
+      ),
+      el(
+        "section",
+        { class: "tarjeta" },
         el("h2", {}, "Úsala como app"),
         el("p", { class: "suave" }, "iPhone: toca Compartir y luego «Agregar a inicio». Android: abre el menú ⋮ y toca «Instalar app»."),
       ),
     ),
   );
+}
+
+/** Copia el enlace de la tarjeta. Si el navegador no deja copiar, lo muestra para copiarlo a mano. */
+function botonCopiarEnlace(token: string): HTMLElement {
+  const enlace = urlDeTarjeta(location.origin, token);
+  const mensaje = el("p", { class: "mensaje", role: "status" });
+  const boton = el("button", { type: "button", class: "secundario" }, "Copiar mi enlace");
+  boton.addEventListener("click", () => {
+    void (async () => {
+      try {
+        await navigator.clipboard.writeText(enlace);
+        mensaje.className = "mensaje ok";
+        mensaje.textContent = "Enlace copiado.";
+      } catch {
+        // Sin permiso para copiar: se deja a la vista para seleccionarlo.
+        mensaje.className = "mensaje";
+        mensaje.replaceChildren(el("input", { type: "text", readonly: true, value: enlace, "aria-label": "Tu enlace" }));
+      }
+    })();
+  });
+  return el("div", { class: "acciones" }, boton, mensaje);
 }
 
 function dibujarError(c: Contexto, token: string, error: unknown): void {

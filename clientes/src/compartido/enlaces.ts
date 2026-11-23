@@ -8,3 +8,8 @@ export function codigoDeBusqueda(search: string): string | null {
   const codigo = new URLSearchParams(search).get("c");
   return codigo === null || codigo === "" ? null : codigo;
 }
+
+/** Enlace de la tarjeta de un cliente. El código va en el fragmento (#t=), que nunca viaja al servidor. */
+export function urlDeTarjeta(baseWeb: string, token: string): string {
+  return `${baseWeb.replace(/\/+$/, "")}/#t=${token}`;
+}

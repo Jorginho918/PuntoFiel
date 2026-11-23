@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { codigoDeBusqueda, urlDeSello } from "../src/compartido/enlaces";
+import { codigoDeBusqueda, urlDeSello, urlDeTarjeta } from "../src/compartido/enlaces";
+import { tokenDeHash } from "../src/compartido/token";
 import { milisegundosParaRenovar, segundosRestantes, vencimientoLocal } from "../src/caja/renovacion";
 
 describe("urlDeSello / codigoDeBusqueda (ida y vuelta del QR de la caja)", () => {
@@ -54,5 +55,20 @@ describe("renovación del QR de la caja", () => {
     expect(segundosRestantes(vence(30), ahora)).toBe(30);
     expect(segundosRestantes(new Date(ahora.getTime() + 1500), ahora)).toBe(2);
     expect(segundosRestantes(vence(-3), ahora)).toBe(0);
+  });
+});
+
+describe("urlDeTarjeta", () => {
+  it("arma el enlace de la tarjeta con el código en el fragmento (#t=), que nunca viaja al servidor", () => {
+    expect(urlDeTarjeta("https://puntofiel-8k1.pages.dev", "abc123")).toBe("https://puntofiel-8k1.pages.dev/#t=abc123");
+  });
+
+  it("no duplica la barra final de la dirección base", () => {
+    expect(urlDeTarjeta("https://puntofiel-8k1.pages.dev/", "abc123")).toBe("https://puntofiel-8k1.pages.dev/#t=abc123");
+  });
+
+  it("lo que arma es lo mismo que la web sabe leer de vuelta", () => {
+    const enlace = urlDeTarjeta("https://x.pages.dev", "tok-en_1");
+    expect(tokenDeHash(new URL(enlace).hash)).toBe("tok-en_1");
   });
 });
