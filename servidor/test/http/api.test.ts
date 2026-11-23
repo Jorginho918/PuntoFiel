@@ -287,6 +287,45 @@ describe("GET /panel/estadisticas (solo el dueño)", () => {
   });
 });
 
+describe("GET /panel/clientes (solo el dueño)", () => {
+  const conClaveDueno = { "x-clave-dueno": CLAVE_DUENO };
+
+  it("sin clave devuelve 401 y la clave de la caja tampoco sirve", async () => {
+    api = await montarApi();
+    expect((await api.llamar("GET", "/panel/clientes")).estado).toBe(401);
+    expect((await api.llamar("GET", "/panel/clientes", undefined, conClave)).estado).toBe(401);
+  });
+
+  it("sin clientes devuelve una lista vacía y no se guarda en caché", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/panel/clientes", undefined, conClaveDueno);
+    expect(r.estado).toBe(200);
+    expect(r.encabezados.get("cache-control")).toBe("no-store");
+    expect(r.cuerpo).toEqual({ clientes: [], hayMas: false });
+  });
+
+  it("lista a los clientes con sus sellos y deja buscar por nombre", async () => {
+    api = await montarApi();
+    const ana = (await api.llamar("POST", "/clientes", { ...persona, nombre: "Ana Gómez" })).cuerpo;
+    await api.llamar("POST", "/clientes", { ...persona, nombre: "Luis Pérez", telefono: "3109998888" });
+    await api.llamar("POST", "/sellos", { token: ana.token, codigo: await nuevoCodigo(api) });
+
+    const todos = await api.llamar("GET", "/panel/clientes", undefined, conClaveDueno);
+    expect(todos.cuerpo.clientes).toHaveLength(2);
+
+    const buscada = await api.llamar("GET", "/panel/clientes?buscar=g%C3%B3mez", undefined, conClaveDueno);
+    expect(buscada.cuerpo.clientes).toHaveLength(1);
+    expect(buscada.cuerpo.clientes[0]).toMatchObject({ nombre: "Ana Gómez", sellos: 1, estado: "activa" });
+    expect(buscada.cuerpo.clientes[0].ultimaVisita).toBe("2026-11-25T15:00:00.000Z");
+  });
+
+  it("si el buscador llega repetido o raro no se rompe", async () => {
+    api = await montarApi();
+    const r = await api.llamar("GET", "/panel/clientes?buscar=a&buscar=b", undefined, conClaveDueno);
+    expect(r.estado).toBe(200);
+  });
+});
+
 describe("configuración de las claves", () => {
   const casos = {} as unknown as CasosDeUso;
   const base = { origenesPermitidos: [], registro: new RegistroErroresEspia() };

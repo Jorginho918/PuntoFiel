@@ -8,6 +8,7 @@ import { EstadoPremioDisponible } from "../../src/dominio/EstadoPremioDisponible
 import { MovimientoSello } from "../../src/dominio/MovimientoSello";
 import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { Tarjeta } from "../../src/dominio/Tarjeta";
+import type { ConsultaClientesPanel } from "../../src/puertos/salida/ConsultaClientesPanel";
 import type { ConsultaEstadisticas } from "../../src/puertos/salida/ConsultaEstadisticas";
 import type { ConsultaResumen } from "../../src/puertos/salida/ConsultaResumen";
 import type { RepositorioCanjes } from "../../src/puertos/salida/RepositorioCanjes";
@@ -26,6 +27,7 @@ export interface Repositorios {
   readonly usados: RepositorioCodigosUsados;
   readonly resumen: ConsultaResumen;
   readonly estadisticas: ConsultaEstadisticas;
+  readonly clientesPanel: ConsultaClientesPanel;
 }
 
 const normal = new SelloNormal();
@@ -301,6 +303,80 @@ export function contratoRepositorios(nombre: string, crear: () => Promise<Reposi
         expect(despues[0]!.canjes - antes[0]!.canjes).toBe(1);
         expect(despues[1]!.canjes - antes[1]!.canjes).toBe(0);
         expect(despues[1]!.clientesNuevos - antes[1]!.clientesNuevos).toBe(2);
+      });
+    });
+
+    describe("lista de clientes del panel", () => {
+      // Cada prueba busca por un texto único, así no depende de lo que ya haya en la base.
+      const marca = () => `Zq${randomUUID().replaceAll("-", "").slice(0, 10)}`;
+      const fecha = (dias: number) => new Date(Date.UTC(2033, 0, 1 + dias, 15, 0, 0));
+
+      async function clienteConTarjeta(nombre: string, telefono: string, autorizado: Date, sellos = 0) {
+        const cliente = new Cliente(`c-${randomUUID()}`, nombre, telefono, autorizado);
+        await r.clientes.guardar(cliente);
+        const tarjeta = new Tarjeta(`t-${randomUUID()}`, cliente.id, `tok-${randomUUID()}`, sellos, new EstadoActiva());
+        await r.tarjetas.guardar(tarjeta);
+        return { cliente, tarjeta };
+      }
+
+      it("encuentra al cliente por parte del nombre, sin importar mayúsculas, con sus datos y su tarjeta", async () => {
+        const m = marca();
+        const { cliente } = await clienteConTarjeta(`Ana ${m}`, "3001112222", fecha(1), 4);
+        const filas = await r.clientesPanel.buscar(m.toLowerCase(), 10);
+        expect(filas).toHaveLength(1);
+        expect(filas[0]).toMatchObject({
+          clienteId: cliente.id,
+          nombre: `Ana ${m}`,
+          telefono: "3001112222",
+          sellos: 4,
+          estado: "activa",
+          ultimaVisita: null,
+        });
+        expect(filas[0]?.inscritoEn.getTime()).toBe(fecha(1).getTime());
+      });
+
+      it("encuentra al cliente por parte del teléfono", async () => {
+        const m = marca();
+        const telefono = `3${Math.floor(Math.random() * 1e9)}`.padEnd(10, "0");
+        await clienteConTarjeta(`Luis ${m}`, telefono, fecha(1));
+        const filas = await r.clientesPanel.buscar(telefono.slice(2, 9), 100);
+        expect(filas.some((f) => f.nombre === `Luis ${m}`)).toBe(true);
+      });
+
+      it("muestra la fecha del último sello", async () => {
+        const m = marca();
+        const { tarjeta } = await clienteConTarjeta(`Eva ${m}`, "300", fecha(1));
+        for (const dias of [3, 9, 5]) {
+          await r.movimientos.guardar(new MovimientoSello(`m-${randomUUID()}`, tarjeta.id, 1, fecha(dias), "qr_dinamico"));
+        }
+        const filas = await r.clientesPanel.buscar(m, 10);
+        expect(filas[0]?.ultimaVisita?.getTime()).toBe(fecha(9).getTime());
+      });
+
+      it("ordena del inscrito más reciente al más antiguo", async () => {
+        const m = marca();
+        await clienteConTarjeta(`${m} viejo`, "300", fecha(1));
+        await clienteConTarjeta(`${m} nuevo`, "300", fecha(5));
+        await clienteConTarjeta(`${m} medio`, "300", fecha(3));
+        const filas = await r.clientesPanel.buscar(m, 10);
+        expect(filas.map((f) => f.nombre)).toEqual([`${m} nuevo`, `${m} medio`, `${m} viejo`]);
+      });
+
+      it("respeta el límite pedido", async () => {
+        const m = marca();
+        for (let i = 0; i < 3; i++) await clienteConTarjeta(`${m} ${i}`, "300", fecha(i));
+        expect(await r.clientesPanel.buscar(m, 2)).toHaveLength(2);
+      });
+
+      it("un cliente sin tarjeta aparece con 0 sellos y el estado «sin_tarjeta»", async () => {
+        const m = marca();
+        await r.clientes.guardar(new Cliente(`c-${randomUUID()}`, `Sin tarjeta ${m}`, "300", fecha(1)));
+        const filas = await r.clientesPanel.buscar(m, 10);
+        expect(filas[0]).toMatchObject({ sellos: 0, estado: "sin_tarjeta", ultimaVisita: null });
+      });
+
+      it("si nada coincide devuelve una lista vacía", async () => {
+        expect(await r.clientesPanel.buscar(`nadie-${marca()}`, 10)).toEqual([]);
       });
     });
 

@@ -9,6 +9,7 @@ import { GeneradorUuid } from "./adaptadores/identificadores/GeneradorUuid";
 import { QRDinamicoFirmado } from "./adaptadores/lectores/QRDinamicoFirmado";
 import { PublicadorEnMemoria } from "./adaptadores/notificaciones/PublicadorEnMemoria";
 import { RegistroConsola } from "./adaptadores/notificaciones/RegistroConsola";
+import { MemoriaConsultaClientesPanel } from "./adaptadores/persistencia/MemoriaConsultaClientesPanel";
 import { MemoriaConsultaEstadisticas } from "./adaptadores/persistencia/MemoriaConsultaEstadisticas";
 import { MemoriaConsultaResumen } from "./adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioCanjes } from "./adaptadores/persistencia/MemoriaRepositorioCanjes";
@@ -24,6 +25,7 @@ import { FabricaPWA } from "./adaptadores/tarjetas/FabricaPWA";
 import { ActualizadorTarjetaDigital } from "./aplicacion/ActualizadorTarjetaDigital";
 import { CanjearPremio } from "./aplicacion/CanjearPremio";
 import { ConsultarEstadisticasPanel } from "./aplicacion/ConsultarEstadisticasPanel";
+import { ListarClientesPanel } from "./aplicacion/ListarClientesPanel";
 import { ConsultarResumenPanel } from "./aplicacion/ConsultarResumenPanel";
 import { ConsultarTarjeta } from "./aplicacion/ConsultarTarjeta";
 import { GenerarCodigoCaja } from "./aplicacion/GenerarCodigoCaja";
@@ -83,6 +85,7 @@ const PERSISTENCIAS: Record<string, CrearPersistencia> = {
       usados: new MemoriaRepositorioCodigosUsados(reloj),
       resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
       estadisticas: new MemoriaConsultaEstadisticas({ clientes, movimientos, canjes }),
+      clientesPanel: new MemoriaConsultaClientesPanel({ clientes, tarjetas, movimientos }),
     };
   },
   supabase: (env) =>
@@ -178,6 +181,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
       }),
       resumenPanel: new ConsultarResumenPanel({ resumen: persistencia.resumen, reloj }),
       estadisticasPanel: new ConsultarEstadisticasPanel({ estadisticas: persistencia.estadisticas, reloj }),
+      clientesPanel: new ListarClientesPanel({ clientes: persistencia.clientesPanel }),
     },
     {
       claveCaja: requerida(env, "CLAVE_CAJA"),

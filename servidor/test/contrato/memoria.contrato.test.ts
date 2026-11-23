@@ -1,3 +1,4 @@
+import { MemoriaConsultaClientesPanel } from "../../src/adaptadores/persistencia/MemoriaConsultaClientesPanel";
 import { MemoriaConsultaEstadisticas } from "../../src/adaptadores/persistencia/MemoriaConsultaEstadisticas";
 import { MemoriaConsultaResumen } from "../../src/adaptadores/persistencia/MemoriaConsultaResumen";
 import { MemoriaRepositorioCanjes } from "../../src/adaptadores/persistencia/MemoriaRepositorioCanjes";
@@ -23,5 +24,6 @@ contratoRepositorios("memoria", async () => {
     usados: new MemoriaRepositorioCodigosUsados(new RelojSistema()),
     resumen: new MemoriaConsultaResumen({ clientes, tarjetas, movimientos, canjes }),
     estadisticas: new MemoriaConsultaEstadisticas({ clientes, movimientos, canjes }),
+    clientesPanel: new MemoriaConsultaClientesPanel({ clientes, tarjetas, movimientos }),
   };
 });
