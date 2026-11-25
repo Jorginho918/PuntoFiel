@@ -21,6 +21,7 @@ import { ConsultarResumenPanel } from "../../src/aplicacion/ConsultarResumenPane
 import { ConsultarTarjeta } from "../../src/aplicacion/ConsultarTarjeta";
 import { GenerarCodigoCaja } from "../../src/aplicacion/GenerarCodigoCaja";
 import { InscribirCliente } from "../../src/aplicacion/InscribirCliente";
+import { ReservarCodigo } from "../../src/aplicacion/ReservarCodigo";
 import { SellarTarjeta } from "../../src/aplicacion/SellarTarjeta";
 import { SelectorDeFabrica } from "../../src/aplicacion/SelectorDeFabrica";
 import { DobleSello } from "../../src/dominio/DobleSello";
@@ -58,6 +59,7 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
     inscribir: new InscribirCliente({ clientes, tarjetas, digitales, fabricas, reloj, generador }),
     consultar: new ConsultarTarjeta({ tarjetas, movimientos, clientes, recompensa: new ProductoGratis("Café") }),
     generarCodigo: new GenerarCodigoCaja({ generador: qr }),
+    reservarCodigo: new ReservarCodigo({ reservador: qr }),
     sellar: new SellarTarjeta({
       lector: qr,
       tarjetas,

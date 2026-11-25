@@ -318,6 +318,71 @@ describe("GET /panel/clientes (con la clave de la caja)", () => {
   });
 });
 
+describe("POST /codigos/reservar (el cliente nuevo aparta su sello mientras crea la tarjeta)", () => {
+  it("devuelve un comprobante y con él se sella aunque el código original ya haya vencido", async () => {
+    api = await montarApi();
+    const codigo = await nuevoCodigo(api);
+    const reserva = await api.llamar("POST", "/codigos/reservar", { codigo });
+    expect(reserva.estado).toBe(200);
+    expect(reserva.encabezados.get("cache-control")).toBe("no-store");
+    expect(reserva.cuerpo.comprobante.startsWith("r1.")).toBe(true);
+    expect(reserva.cuerpo.venceEn).toBe("2026-11-25T15:20:00.000Z");
+
+    // El cliente tarda 5 minutos en llenar el formulario: el código de la caja ya venció.
+    api.reloj.avanzarMinutos(5);
+    const { token } = await inscribir(api);
+    const sello = await api.llamar("POST", "/sellos", { token, codigo: reserva.cuerpo.comprobante });
+    expect([sello.estado, sello.cuerpo.sellos]).toEqual([200, 1]);
+  });
+
+  it("el comprobante sirve una sola vez", async () => {
+    api = await montarApi();
+    const { comprobante } = (await api.llamar("POST", "/codigos/reservar", { codigo: await nuevoCodigo(api) })).cuerpo;
+    const a = await inscribir(api);
+    const b = await inscribir(api);
+    expect((await api.llamar("POST", "/sellos", { token: a.token, codigo: comprobante })).estado).toBe(200);
+    const segundo = await api.llamar("POST", "/sellos", { token: b.token, codigo: comprobante });
+    expect([segundo.estado, segundo.cuerpo.error.tipo]).toEqual([400, "CodigoInvalidoError"]);
+  });
+
+  it("reservar gasta el código de la caja: otro cliente ya no puede sellar con él", async () => {
+    api = await montarApi();
+    const codigo = await nuevoCodigo(api);
+    await api.llamar("POST", "/codigos/reservar", { codigo });
+    const { token } = await inscribir(api);
+    const r = await api.llamar("POST", "/sellos", { token, codigo });
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "CodigoInvalidoError"]);
+  });
+
+  it("un código vencido o falso no se puede reservar", async () => {
+    api = await montarApi();
+    const codigo = await nuevoCodigo(api);
+    api.reloj.avanzarMinutos(1);
+    for (const malo of [codigo, "basura"]) {
+      const r = await api.llamar("POST", "/codigos/reservar", { codigo: malo });
+      expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "CodigoInvalidoError"]);
+    }
+  });
+
+  it("sin el campo codigo devuelve 400 SolicitudInvalidaError", async () => {
+    api = await montarApi();
+    const r = await api.llamar("POST", "/codigos/reservar", {});
+    expect([r.estado, r.cuerpo.error.tipo]).toEqual([400, "SolicitudInvalidaError"]);
+  });
+
+  it("al sellar con el comprobante se siguen aplicando las reglas: fuera de horario se rechaza y el comprobante no se gasta", async () => {
+    api = await montarApi();
+    api.reloj.avanzarMinutos(9 * 60 + 55); // 19:55 en Colombia: abierto
+    const { comprobante } = (await api.llamar("POST", "/codigos/reservar", { codigo: await nuevoCodigo(api) })).cuerpo;
+    const { token } = await inscribir(api);
+    api.reloj.avanzarMinutos(6); // 20:01: cerrado, pero el comprobante sigue vigente
+    for (let intento = 0; intento < 2; intento++) {
+      const cerrado = await api.llamar("POST", "/sellos", { token, codigo: comprobante });
+      expect([cerrado.estado, cerrado.cuerpo.error.tipo]).toEqual([403, "FueraDeHorarioError"]);
+    }
+  });
+});
+
 describe("configuración de las claves", () => {
   const casos = {} as unknown as CasosDeUso;
   const base = { origenesPermitidos: [], registro: new RegistroErroresEspia() };

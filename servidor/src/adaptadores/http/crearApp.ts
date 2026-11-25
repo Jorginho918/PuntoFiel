@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import type { CanjearPremioPuerto } from "../../puertos/entrada/CanjearPremioPuerto";
 import type { ConsultarEstadisticasPanelPuerto } from "../../puertos/entrada/ConsultarEstadisticasPanelPuerto";
+import type { ReservarCodigoPuerto } from "../../puertos/entrada/ReservarCodigoPuerto";
 import type { ListarClientesPanelPuerto } from "../../puertos/entrada/ListarClientesPanelPuerto";
 import type { ConsultarResumenPanelPuerto } from "../../puertos/entrada/ConsultarResumenPanelPuerto";
 import type { ConsultarTarjetaPuerto } from "../../puertos/entrada/ConsultarTarjetaPuerto";
@@ -10,6 +11,7 @@ import type { SellarTarjetaPuerto } from "../../puertos/entrada/SellarTarjetaPue
 import type { RegistroErrores } from "../../puertos/salida/RegistroErrores";
 import { canjearPremio } from "./controladores/canjearPremio";
 import { consultarEstadisticasPanel } from "./controladores/consultarEstadisticasPanel";
+import { reservarCodigo } from "./controladores/reservarCodigo";
 import { listarClientesPanel } from "./controladores/listarClientesPanel";
 import { consultarResumenPanel } from "./controladores/consultarResumenPanel";
 import { consultarTarjeta } from "./controladores/consultarTarjeta";
@@ -25,6 +27,7 @@ export interface CasosDeUso {
   readonly inscribir: InscribirClientePuerto;
   readonly consultar: ConsultarTarjetaPuerto;
   readonly generarCodigo: GenerarCodigoCajaPuerto;
+  readonly reservarCodigo: ReservarCodigoPuerto;
   readonly sellar: SellarTarjetaPuerto;
   readonly canjear: CanjearPremioPuerto;
   readonly resumenPanel: ConsultarResumenPanelPuerto;
@@ -59,6 +62,7 @@ export function crearApp(casos: CasosDeUso, config: ConfigHttp): Express {
   app.post("/clientes", inscribirCliente(casos.inscribir));
   app.get("/tarjetas/:token", consultarTarjeta(casos.consultar));
   app.get("/caja/qr", soloCaja, generarCodigoCaja(casos.generarCodigo));
+  app.post("/codigos/reservar", reservarCodigo(casos.reservarCodigo));
   app.post("/sellos", sellarTarjeta(casos.sellar));
   app.post("/canjes", soloCaja, canjearPremio(casos.canjear));
   app.get("/panel/resumen", soloCaja, consultarResumenPanel(casos.resumenPanel));

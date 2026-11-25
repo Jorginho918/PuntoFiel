@@ -25,6 +25,7 @@ import { FabricaPWA } from "./adaptadores/tarjetas/FabricaPWA";
 import { ActualizadorTarjetaDigital } from "./aplicacion/ActualizadorTarjetaDigital";
 import { CanjearPremio } from "./aplicacion/CanjearPremio";
 import { ConsultarEstadisticasPanel } from "./aplicacion/ConsultarEstadisticasPanel";
+import { ReservarCodigo } from "./aplicacion/ReservarCodigo";
 import { ListarClientesPanel } from "./aplicacion/ListarClientesPanel";
 import { ConsultarResumenPanel } from "./aplicacion/ConsultarResumenPanel";
 import { ConsultarTarjeta } from "./aplicacion/ConsultarTarjeta";
@@ -116,6 +117,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
     reloj,
     usados: persistencia.usados,
     generador,
+    vigenciaReservaSegundos: entero(env, "MINUTOS_RESERVA_CODIGO", 20) * 60,
   });
 
   // Las tarjetas Google Wallet (día 7) se agregan aquí con su fábrica; hoy todos reciben la PWA.
@@ -152,6 +154,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
         recompensa,
       }),
       generarCodigo: new GenerarCodigoCaja({ generador: qr }),
+      reservarCodigo: new ReservarCodigo({ reservador: qr }),
       sellar: new SellarTarjeta({
         lector: qr,
         tarjetas: persistencia.tarjetas,
