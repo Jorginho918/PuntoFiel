@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ErrorDeApi, ErrorDeRed } from "../src/compartido/api";
-import { mensajeDeError, mensajeSelloAgregado } from "../src/compartido/mensajes";
+import { MENSAJE_QR_VENCIDO, mensajeDeError, mensajeSelloAgregado, mensajeSelloGuardado } from "../src/compartido/mensajes";
 
 /** Todos los errores que el servidor puede devolver (manejadorDeErrores.ts). */
 const TIPOS_DEL_SERVIDOR = [
@@ -46,6 +46,29 @@ describe("mensajeDeError", () => {
   it("el rechazo antitrampa explica qué hacer", () => {
     expect(mensajeDeError(new ErrorDeApi(429, "SelloDemasiadoProntoError", "x"))).toContain("Espera");
     expect(mensajeDeError(new ErrorDeApi(429, "LimiteDiarioError", "x"))).toContain("mañana");
+  });
+});
+
+describe("mensajeSelloGuardado (cliente nuevo que escaneó antes de crear su tarjeta)", () => {
+  it("avisa que el sello ya está guardado y cuánto tiempo tiene para terminar", () => {
+    const aviso = mensajeSelloGuardado(new Date("2026-11-25T15:20:00Z"), new Date("2026-11-25T15:00:10Z"));
+    expect(aviso).toContain("20 minutos");
+    expect(aviso).toContain("guardado");
+  });
+
+  it("redondea los minutos y con 1 minuto usa el singular", () => {
+    expect(mensajeSelloGuardado(new Date("2026-11-25T15:01:00Z"), new Date("2026-11-25T15:00:00Z"))).toContain("1 minuto.");
+  });
+
+  it("si queda menos de un minuto igual dice 1 minuto (nunca 0)", () => {
+    expect(mensajeSelloGuardado(new Date("2026-11-25T15:00:20Z"), new Date("2026-11-25T15:00:00Z"))).toContain("1 minuto");
+  });
+});
+
+describe("MENSAJE_QR_VENCIDO", () => {
+  it("explica que el QR venció y qué hacer: crear la tarjeta y escanear otra vez", () => {
+    expect(MENSAJE_QR_VENCIDO).toContain("venció");
+    expect(MENSAJE_QR_VENCIDO).toContain("escanea otra vez");
   });
 });
 

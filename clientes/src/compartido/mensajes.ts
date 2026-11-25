@@ -25,6 +25,17 @@ const MENSAJES_POR_TIPO: Readonly<Record<string, string>> = {
   ErrorInterno: "El servidor tuvo un problema. Intenta en un momento.",
 };
 
+/** Un cliente nuevo escaneó el QR de la caja: su sello queda apartado mientras crea la tarjeta. */
+export function mensajeSelloGuardado(venceEn: Date, ahora: Date): string {
+  const minutos = Math.max(1, Math.round((venceEn.getTime() - ahora.getTime()) / 60_000));
+  return `Primero crea tu tarjeta. Tu sello ya quedó guardado y se suma solo al terminar: tienes ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`;
+}
+
+export const MENSAJE_SELLO_YA_GUARDADO = "Primero crea tu tarjeta. Tu sello ya quedó guardado y se suma solo al terminar.";
+
+export const MENSAJE_QR_VENCIDO =
+  "Este QR ya venció. Crea tu tarjeta y, al terminar, escanea otra vez el QR de la caja para tu primer sello.";
+
 /** El aviso que se ve un momento cuando el sello se suma, por ejemplo "+1 sello · llevas 3". */
 export function mensajeSelloAgregado(cantidadSumada: number, sellos: number): string {
   return `+${cantidadSumada} ${cantidadSumada === 1 ? "sello" : "sellos"} · llevas ${sellos}`;

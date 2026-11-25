@@ -51,6 +51,13 @@ describe("crearClienteApi: las peticiones", () => {
     expect(llamadas[0]).toMatchObject({ url: `${BASE}/sellos`, metodo: "POST", cuerpo: { token: "tok", codigo: "v1.x.1.f" } });
   });
 
+  it("reservarCodigo hace POST /codigos/reservar con el código y devuelve el comprobante", async () => {
+    const { fn, llamadas } = fetchFalso({ cuerpo: { comprobante: "r1.a.1.f", venceEn: "2026-11-25T15:20:00.000Z" } });
+    const r = await crearClienteApi(BASE, fn).reservarCodigo("v1.x.1.f");
+    expect(llamadas[0]).toMatchObject({ url: `${BASE}/codigos/reservar`, metodo: "POST", cuerpo: { codigo: "v1.x.1.f" } });
+    expect(r).toEqual({ comprobante: "r1.a.1.f", venceEn: "2026-11-25T15:20:00.000Z" });
+  });
+
   it("canjear y generarCodigo mandan la clave de la caja en X-Clave-Caja", async () => {
     const { fn, llamadas } = fetchFalso();
     const api = crearClienteApi(BASE, fn);

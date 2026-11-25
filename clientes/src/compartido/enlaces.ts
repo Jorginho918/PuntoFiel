@@ -13,3 +13,8 @@ export function codigoDeBusqueda(search: string): string | null {
 export function urlDeTarjeta(baseWeb: string, token: string): string {
   return `${baseWeb.replace(/\/+$/, "")}/#t=${token}`;
 }
+
+/** El comprobante de reserva (r1) es lo que recibe un cliente nuevo en lugar del código de la caja (v1). */
+export function esComprobante(codigo: string): boolean {
+  return codigo.startsWith("r1.");
+}

@@ -5,6 +5,7 @@ import { codigoDeBusqueda } from "../compartido/enlaces";
 import { resolverToken } from "../compartido/token";
 import { almacenSeguro } from "./almacen";
 import type { Contexto } from "./contexto";
+import { pantallaReservar } from "./pantallas/reservar";
 import { pantallaSellar } from "./pantallas/sellar";
 import { pantallaTarjeta } from "./pantallas/tarjeta";
 import { pantallaUnirse } from "./pantallas/unirse";
@@ -18,7 +19,7 @@ type Pantalla = (c: Contexto, token: string, codigo: string) => void;
 const PANTALLAS: Readonly<Record<string, Pantalla>> = {
   "T-": (c, token) => pantallaTarjeta(c, token),
   TC: (c, token, codigo) => pantallaSellar(c, token, codigo),
-  "-C": (c) => pantallaUnirse(c, "Primero crea tu tarjeta: al terminar, tu sello se agrega solo si el QR sigue vigente."),
+  "-C": (c, _token, codigo) => pantallaReservar(c, codigo),
   "--": (c) => pantallaUnirse(c),
 };
 

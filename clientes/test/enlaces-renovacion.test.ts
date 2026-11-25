@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codigoDeBusqueda, urlDeSello, urlDeTarjeta } from "../src/compartido/enlaces";
+import { codigoDeBusqueda, esComprobante, urlDeSello, urlDeTarjeta } from "../src/compartido/enlaces";
 import { tokenDeHash } from "../src/compartido/token";
 import { milisegundosParaRenovar, segundosRestantes, vencimientoLocal } from "../src/caja/renovacion";
 
@@ -55,6 +55,15 @@ describe("renovación del QR de la caja", () => {
     expect(segundosRestantes(vence(30), ahora)).toBe(30);
     expect(segundosRestantes(new Date(ahora.getTime() + 1500), ahora)).toBe(2);
     expect(segundosRestantes(vence(-3), ahora)).toBe(0);
+  });
+});
+
+describe("esComprobante", () => {
+  it("reconoce el comprobante de reserva (r1) y no el código de la caja (v1) ni basura", () => {
+    expect(esComprobante("r1.abc.123.firma")).toBe(true);
+    expect(esComprobante("v1.abc.123.firma")).toBe(false);
+    expect(esComprobante("")).toBe(false);
+    expect(esComprobante("cualquier-cosa")).toBe(false);
   });
 });
 

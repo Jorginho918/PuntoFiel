@@ -66,7 +66,7 @@ node -e "console.log(require('crypto').randomBytes(18).toString('base64url'))"
 
 > **Plan gratis:** el servicio se duerme tras 15 minutos sin uso y la primera petición tarda de 30 a 60 s. La tablet de la caja pide un QR nuevo cada ~22 s, así que **mientras la caja está abierta el servicio no se duerme**. Solo la primera apertura del día es lenta.
 
-Los límites del negocio (`HORA_APERTURA`, `HORA_CIERRE`, `MINUTOS_ENTRE_SELLOS`, `MAX_SELLOS_POR_DIA`, `RECOMPENSA`) tienen valores por defecto. Si el horario real de Don Café no es de 8 a 20, agrégalos en **Render → Environment**.
+Los límites del negocio (`HORA_APERTURA`, `HORA_CIERRE`, `MINUTOS_ENTRE_SELLOS`, `MAX_SELLOS_POR_DIA`, `RECOMPENSA`, `MINUTOS_RESERVA_CODIGO`) tienen valores por defecto. Si el horario real de Don Café no es de 8 a 20, agrégalos en **Render → Environment**.
 
 ## 4. Paso 3 · Cloudflare Pages (las webs)
 

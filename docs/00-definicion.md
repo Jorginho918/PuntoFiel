@@ -220,7 +220,8 @@ Todos los puertos de salida devuelven `Promise`, porque Supabase es asíncrono; 
 | `GET /tarjetas/:token` | Cliente y cajero (devuelve sellos, estado, historial, `nombreCliente` y `recompensa`) | ConsultarTarjeta |
 | `GET /tarjetas/:token/wallet` | Cliente | Enlace firmado "Agregar a Google Wallet" (día 7) |
 | `GET /caja/qr` | Tablet de la caja (clave `X-Clave-Caja`) | GenerarCodigoCaja |
-| `POST /sellos` | Cliente (tras escanear) | SellarTarjeta |
+| `POST /codigos/reservar` | Cliente nuevo (escaneó antes de tener tarjeta) | ReservarCodigo |
+| `POST /sellos` | Cliente (tras escanear; acepta el código de la caja o un comprobante de reserva) | SellarTarjeta |
 | `POST /canjes` | Cajero (clave `X-Clave-Caja`) | CanjearPremio |
 | `GET /panel/resumen` | Caja (clave `X-Clave-Caja`; es la misma clave de la caja, no hay clave del dueño) | ConsultarResumenPanel |
 | `GET /panel/estadisticas` | Caja (clave `X-Clave-Caja`) | ConsultarEstadisticasPanel |
@@ -287,3 +288,13 @@ Si la entrega es a 1 semana, se recorta en este orden: NFC, push, Google Wallet.
 - [ ] Fecha exacta de entrega.
 - [ ] ¿La defensa necesita diapositivas? (confirmar con el profesor)
 - [ ] ¿El nombre queda "PuntoFiel"?
+
+## Cliente nuevo que escanea antes de tener tarjeta (reserva de código)
+
+El código del QR de la caja vive 30 segundos y llenar el formulario de inscripción toma más. Para que el primer sello no se pierda:
+
+1. La web detecta que no hay tarjeta y llama a `POST /codigos/reservar` con el código escaneado.
+2. `ReservarCodigo` pide al puerto `ReservadorCodigo` (lo implementa `QRDinamicoFirmado`) que **gaste el código** (nadie más lo puede usar) y entregue un **comprobante firmado `r1`** que dura **20 minutos** (`MINUTOS_RESERVA_CODIGO`).
+3. Al terminar de crear la tarjeta, la web sella con el comprobante: `SellarTarjeta` no cambia, porque `LectorCodigo.verificar` lee los dos formatos (`v1` y `r1`).
+
+Medidas de seguridad: solo se reserva un código vigente de la caja (nunca un comprobante, para no alargar una reserva sin fin); el comprobante sirve una sola vez; la versión entra en la firma (un `v1` no se hace pasar por `r1`); y al sellar se aplican las mismas reglas de horario y antitrampa.

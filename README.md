@@ -64,7 +64,8 @@ Copia `clientes/.env.example` a `clientes/.env` si la API no está en `http://lo
 | `POST /clientes` | Cliente nuevo | — |
 | `GET /tarjetas/:token` | Cliente y cajero | token en la ruta |
 | `GET /caja/qr` | Tablet de la caja | `X-Clave-Caja` |
-| `POST /sellos` `{token, codigo}` | Cliente tras escanear | token en el cuerpo |
+| `POST /codigos/reservar` `{codigo}` | Cliente nuevo que escaneó el QR de la caja antes de crear su tarjeta | el código mismo |
+| `POST /sellos` `{token, codigo}` | Cliente tras escanear (el código puede ser el de la caja o un comprobante de reserva) | token en el cuerpo |
 | `POST /canjes` `{token}` | Cajero | `X-Clave-Caja` |
 | `GET /panel/resumen` | Caja (menú «Hoy») | `X-Clave-Caja` |
 | `GET /panel/estadisticas` | Caja (menú «Estadísticas», últimos 7 días) | `X-Clave-Caja` |

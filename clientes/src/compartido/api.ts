@@ -26,6 +26,13 @@ export interface RespuestaTarjeta {
   readonly historial: readonly { readonly cantidad: number; readonly fecha: string; readonly origen: string }[];
 }
 
+export interface RespuestaReserva {
+  /** Reemplaza al código de la caja para sellar: sirve una vez y dura más tiempo. */
+  readonly comprobante: string;
+  /** Fecha ISO hasta la que se puede usar. */
+  readonly venceEn: string;
+}
+
 export interface RespuestaSello {
   readonly tarjetaId: string;
   readonly cantidadSumada: number;
@@ -112,6 +119,7 @@ export interface ClienteApi {
   inscribir(datos: DatosInscripcion): Promise<RespuestaInscripcion>;
   consultar(token: string): Promise<RespuestaTarjeta>;
   sellar(token: string, codigo: string): Promise<RespuestaSello>;
+  reservarCodigo(codigo: string): Promise<RespuestaReserva>;
   canjear(token: string, claveCaja: string): Promise<RespuestaCanje>;
   generarCodigo(claveCaja: string): Promise<RespuestaCodigo>;
   resumenPanel(claveCaja: string): Promise<RespuestaResumen>;
@@ -156,6 +164,7 @@ export function crearClienteApi(baseUrl: string, fetchFn: typeof fetch = (...arg
     inscribir: (datos) => pedir("POST", "/clientes", { cuerpo: datos }),
     consultar: (token) => pedir("GET", `/tarjetas/${encodeURIComponent(token)}`),
     sellar: (token, codigo) => pedir("POST", "/sellos", { cuerpo: { token, codigo } }),
+    reservarCodigo: (codigo) => pedir("POST", "/codigos/reservar", { cuerpo: { codigo } }),
     canjear: (token, claveCaja) => pedir("POST", "/canjes", { cuerpo: { token }, claveCaja }),
     generarCodigo: (claveCaja) => pedir("GET", "/caja/qr", { claveCaja }),
     resumenPanel: (claveCaja) => pedir("GET", "/panel/resumen", { claveCaja }),
