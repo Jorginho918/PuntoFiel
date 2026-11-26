@@ -135,7 +135,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
   publicador.suscribir(TarjetaBloqueada, actualizador);
 
   // El mismo premio se muestra al consultar y se entrega al canjear.
-  const recompensa = new ProductoGratis(env.RECOMPENSA ?? "Café");
+  const recompensa = new ProductoGratis(env.RECOMPENSA ?? "Un vaso de 8 Oz");
 
   const app = crearApp(
     {

@@ -27,6 +27,16 @@ describe("manifiestos de instalación (una app por página)", () => {
         expect(app.pagina).toContain(`<link rel="manifest" href="${app.enlace}" />`);
       });
 
+      it("lleva la marca de Angelo: su nombre, sus colores y su logo", () => {
+        const m = JSON.parse(app.manifiesto) as Manifiesto & { theme_color: string; background_color: string };
+        expect(m.name).toContain("Angelo");
+        expect(m.theme_color).toBe("#222428");
+        expect(m.background_color).toBe("#f3f8f9");
+        expect(app.pagina).toContain('<meta name="theme-color" content="#222428" />');
+        expect(app.pagina).toContain('<link rel="icon" href="/favicon.png" type="image/png" />');
+        expect(app.pagina).not.toMatch(/Don Caf|PuntoFiel/);
+      });
+
       it("abre en su ruta y se instala como app independiente", () => {
         const m = JSON.parse(app.manifiesto) as Manifiesto;
         expect(m.start_url).toBe(app.ruta);

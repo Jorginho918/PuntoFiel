@@ -8,7 +8,7 @@
 
 ## 1. Alcance y requisitos
 
-El sistema cubre un solo negocio ("Don Café") con tres clientes que le hablan a una API: la tarjeta del cliente, la web del cajero y el panel del dueño.
+El sistema cubre un solo negocio ("Angelo", heladería de helado de yogurt; el premio es "Un vaso de 8 Oz gratis" a los 10 sellos) con tres clientes que le hablan a una API: la tarjeta del cliente, la web del cajero y el panel del dueño.
 
 **Dentro del alcance**
 
