@@ -1,5 +1,5 @@
 import { ClienteNoEncontradoError, TarjetaNoEncontradaError } from "../dominio/errores";
-import { PremioDisponible, SelloAgregado } from "../dominio/eventos";
+import { type EventoDeDominio, PremioDisponible, SelloAgregado } from "../dominio/eventos";
 import { aMomentoLocal } from "../dominio/MomentoLocal";
 import { MovimientoSello } from "../dominio/MovimientoSello";
 import type { PoliticaAntitrampa } from "../dominio/PoliticaAntitrampa";
@@ -13,6 +13,7 @@ import type { GeneradorIdentificadores } from "../puertos/salida/GeneradorIdenti
 import type { LectorCodigo } from "../puertos/salida/LectorCodigo";
 import type { PublicadorEventos } from "../puertos/salida/PublicadorEventos";
 import type { Reloj } from "../puertos/salida/Reloj";
+import type { RegistroErrores } from "../puertos/salida/RegistroErrores";
 import type { RepositorioClientes } from "../puertos/salida/RepositorioClientes";
 import type { RepositorioMovimientos } from "../puertos/salida/RepositorioMovimientos";
 import type { RepositorioTarjetas } from "../puertos/salida/RepositorioTarjetas";
@@ -27,6 +28,8 @@ export interface DependenciasSellarTarjeta {
   readonly reloj: Reloj;
   readonly publicador: PublicadorEventos;
   readonly generador: GeneradorIdentificadores;
+  /** Dónde se anota si el publicador de eventos falla (los observadores no hacen esperar al cliente). */
+  readonly registro: RegistroErrores;
 }
 
 /**
@@ -43,7 +46,11 @@ export class SellarTarjeta implements SellarTarjetaPuerto {
     const tarjeta = await this.d.tarjetas.buscarPorToken(entrada.token);
     if (tarjeta === null) throw new TarjetaNoEncontradaError();
 
-    const cliente = await this.d.clientes.buscarPorId(tarjeta.clienteId);
+    // El cliente y los movimientos no dependen uno del otro: se piden a la vez (una espera menos).
+    const [cliente, historial] = await Promise.all([
+      this.d.clientes.buscarPorId(tarjeta.clienteId),
+      this.d.movimientos.listarPorTarjeta(tarjeta.id),
+    ]);
     if (cliente === null) throw new ClienteNoEncontradoError(tarjeta.clienteId);
 
     const ahora = this.d.reloj.ahora();
@@ -52,7 +59,7 @@ export class SellarTarjeta implements SellarTarjetaPuerto {
 
     const estadoAntes = tarjeta.estado;
     tarjeta.sellar(regla); // lanza si la tarjeta está bloqueada
-    this.d.politica.verificar(await this.d.movimientos.listarPorTarjeta(tarjeta.id), ahora);
+    this.d.politica.verificar(historial, ahora);
 
     // Recién ahora el sello es válido: solo entonces se gasta el código de uso único.
     await this.d.lector.consumir(lectura);
@@ -61,13 +68,11 @@ export class SellarTarjeta implements SellarTarjetaPuerto {
       new MovimientoSello(this.d.generador.nuevoId(), tarjeta.id, regla.cantidad(), ahora, lectura.origen),
     );
 
-    await this.d.publicador.publicar(
-      new SelloAgregado(tarjeta.id, cliente.id, regla.cantidad(), tarjeta.sellos, ahora),
-    );
+    this.avisar(new SelloAgregado(tarjeta.id, cliente.id, regla.cantidad(), tarjeta.sellos, ahora));
     // Al sellar, el único cambio de estado posible es Activa -> PremioDisponible.
     const cambioDeEstado = tarjeta.estado !== estadoAntes;
     if (cambioDeEstado) {
-      await this.d.publicador.publicar(new PremioDisponible(tarjeta.id, cliente.id, ahora));
+      this.avisar(new PremioDisponible(tarjeta.id, cliente.id, ahora));
     }
 
     return {
@@ -76,5 +81,15 @@ export class SellarTarjeta implements SellarTarjetaPuerto {
       sellos: tarjeta.sellos,
       estado: tarjeta.estado.nombre,
     };
+  }
+
+  /**
+   * Los observadores (actualizar la tarjeta digital, avisos...) corren aparte: el sello ya está guardado y
+   * el cliente no tiene por qué esperar a que terminen. Si el publicador falla, se anota y no afecta al sello.
+   */
+  private avisar(evento: EventoDeDominio): void {
+    this.d.publicador.publicar(evento).catch((error: unknown) => {
+      this.d.registro.registrar(`${evento.constructor.name} -> publicador`, error);
+    });
   }
 }

@@ -173,6 +173,7 @@ export function componerSistema(env: Entorno, reloj: Reloj = new RelojSistema())
         reloj,
         publicador,
         generador,
+        registro,
       }),
       canjear: new CanjearPremio({
         tarjetas: persistencia.tarjetas,

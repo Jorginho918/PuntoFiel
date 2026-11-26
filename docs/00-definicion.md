@@ -104,7 +104,7 @@ Tres flujos cubren todo el sistema; los tres pasan siempre por la API, nunca del
 3. `POST /sellos {token, codigo}` → `QRDinamicoFirmado` **verifica** firma y vencimiento sin gastar el código. El código solo se **consume** (uso único) cuando el sello ya es válido: una tarjeta bloqueada o un rechazo antitrampa no queman el QR.
 4. `SellarTarjeta` busca la tarjeta y le pide al estado actual que selle; la regla vigente (Strategy) dice cuántos sellos suma.
 5. Se guarda la tarjeta y se publica el evento `SelloAgregado`.
-6. Los observadores reaccionan: actualizan Google Wallet y envían push ("Vas 6/10"). El panel del dueño **no** es un observador: lee las cifras de la base de datos, porque un contador en la memoria de la API se pondría en cero cada vez que Render se duerme.
+6. Los observadores reaccionan **después de responder** (el cliente no espera a que terminen; si uno falla, se registra y el sello ya está guardado): actualizan Google Wallet y envían push ("Vas 6/10"). El panel del dueño **no** es un observador: lee las cifras de la base de datos, porque un contador en la memoria de la API se pondría en cero cada vez que Render se duerme.
 7. Si llega a 10, la tarjeta pasa a Premio disponible.
 
 **3.3 Canjear el premio**

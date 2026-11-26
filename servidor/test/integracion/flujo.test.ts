@@ -77,6 +77,7 @@ function montar() {
     reloj,
     publicador,
     generador,
+    registro,
   });
   const canjear = new CanjearPremio({
     tarjetas,
@@ -97,12 +98,16 @@ function montar() {
 
 const datos = { nombre: "Ana", telefono: "300", autorizaDatos: true };
 
+/** Los observadores corren aparte (SellarTarjeta no hace esperar al cliente): se les da un turno para terminar. */
+const esperarObservadores = () => new Promise<void>((resolver) => setTimeout(resolver, 0));
+
 describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
   it("un cliente Android sella: Google se actualiza y un segundo observador recibe el mismo evento, sin que SellarTarjeta los conozca", async () => {
     const m = montar();
     const { token } = await m.inscribir.ejecutar({ ...datos, dispositivo: ANDROID });
 
     await m.sellar.ejecutar({ token, codigo: "QR-OK" });
+    await esperarObservadores();
 
     expect(m.google.actualizaciones).toHaveLength(1);
     expect(m.google.actualizaciones[0]?.cambios.loyaltyPoints?.balance.int).toBe(1);
@@ -127,6 +132,7 @@ describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
 
     const sello = await m.sellar.ejecutar({ token, codigo: "QR-OK" });
     expect(sello.estado).toBe("premio_disponible");
+    await esperarObservadores();
 
     const canje = await m.canjear.ejecutar({ token });
     expect(canje).toMatchObject({ recompensa: "Café gratis", sellosRestantes: 0, estado: "activa" });
@@ -143,6 +149,7 @@ describe("Flujo completo en memoria (Observer + Factory + Adapter)", () => {
     m.google.caido = true;
 
     const r = await m.sellar.ejecutar({ token, codigo: "QR-OK" });
+    await esperarObservadores();
 
     expect(r.sellos).toBe(1);
     expect((await m.tarjetas.buscarPorId(tarjetaId))?.sellos).toBe(1);

@@ -24,7 +24,8 @@ import { SelloCumpleanos } from "../../src/dominio/SelloCumpleanos";
 import { SelloNormal } from "../../src/dominio/SelloNormal";
 import { Tarjeta } from "../../src/dominio/Tarjeta";
 import type { EstadoTarjeta } from "../../src/dominio/EstadoTarjeta";
-import { GeneradorSecuencial, LectorFalso, PublicadorEspia } from "./dobles";
+import type { PublicadorEventos } from "../../src/puertos/salida/PublicadorEventos";
+import { GeneradorSecuencial, LectorFalso, PublicadorEspia, RegistroErroresEspia } from "./dobles";
 
 const MIERCOLES_10AM = new Date("2026-11-25T15:00:00Z");
 const MARTES_10AM = new Date("2026-11-24T15:00:00Z");
@@ -65,6 +66,7 @@ async function armar(o: Opciones = {}) {
     reloj,
     publicador,
     generador: new GeneradorSecuencial(),
+    registro: new RegistroErroresEspia(),
   });
   return { caso, tarjetas, movimientos, publicador, reloj, lector };
 }
@@ -230,5 +232,91 @@ describe("SellarTarjeta: antitrampa", () => {
     }
     await expect(ctx.caso.ejecutar({ token: "tk", codigo: "QR-4" })).rejects.toThrow(LimiteDiarioError);
     expect((await ctx.tarjetas.buscarPorId("t1"))?.sellos).toBe(3);
+  });
+});
+
+describe("SellarTarjeta: rapidez (no deja al cliente esperando de más)", () => {
+  /** Si el cliente se pidiera ANTES que los movimientos, esta espera nunca terminaría: la prueba lo detecta. */
+  class ClientesQueEsperanALosMovimientos extends MemoriaRepositorioClientes {
+    constructor(private readonly movimientosPedidos: Promise<void>) {
+      super();
+    }
+    override async buscarPorId(id: string) {
+      await this.movimientosPedidos;
+      return super.buscarPorId(id);
+    }
+  }
+  class MovimientosQueAvisan extends MemoriaRepositorioMovimientos {
+    constructor(private readonly avisar: () => void) {
+      super();
+    }
+    override async listarPorTarjeta(tarjetaId: string) {
+      this.avisar();
+      return super.listarPorTarjeta(tarjetaId);
+    }
+  }
+  class PublicadorQueNuncaTermina implements PublicadorEventos {
+    readonly entregados: unknown[] = [];
+    publicar(evento: unknown): Promise<void> {
+      this.entregados.push(evento);
+      return new Promise<void>(() => {});
+    }
+  }
+  class PublicadorQueFalla implements PublicadorEventos {
+    async publicar(): Promise<void> {
+      throw new Error("el observador se cayó");
+    }
+  }
+
+  async function armarCaso(o: { clientes?: MemoriaRepositorioClientes; movimientos?: MemoriaRepositorioMovimientos; publicador: PublicadorEventos }) {
+    const clientes = o.clientes ?? new MemoriaRepositorioClientes();
+    const movimientos = o.movimientos ?? new MemoriaRepositorioMovimientos();
+    const tarjetas = new MemoriaRepositorioTarjetas();
+    const registro = new RegistroErroresEspia();
+    await clientes.guardar(new Cliente("c1", "Ana", "300", MIERCOLES_10AM));
+    await tarjetas.guardar(new Tarjeta("t1", "c1", "tk", 0, new EstadoActiva()));
+    const caso = new SellarTarjeta({
+      lector: new LectorFalso(["QR-OK"]),
+      tarjetas,
+      clientes,
+      movimientos,
+      selector: new SelectorDeRegla(new SelloNormal(), []),
+      politica: new PoliticaAntitrampa({ minutosEntreSellos: 10, maxSellosPorDia: 3, horaApertura: 8, horaCierre: 20 }),
+      reloj: new RelojFijo(MIERCOLES_10AM),
+      publicador: o.publicador,
+      generador: new GeneradorSecuencial(),
+      registro,
+    });
+    return { caso, tarjetas, movimientos, registro };
+  }
+
+  it("pide el cliente y los movimientos a la vez, no uno detrás del otro", async () => {
+    let avisar!: () => void;
+    const movimientosPedidos = new Promise<void>((resolver) => (avisar = resolver));
+    const { caso } = await armarCaso({
+      clientes: new ClientesQueEsperanALosMovimientos(movimientosPedidos),
+      movimientos: new MovimientosQueAvisan(avisar),
+      publicador: new PublicadorEspia(),
+    });
+    expect((await caso.ejecutar(entrada)).sellos).toBe(1);
+  }, 1000);
+
+  it("no espera a los observadores: responde aunque uno tarde una eternidad, y les entrega el evento", async () => {
+    const publicador = new PublicadorQueNuncaTermina();
+    const { caso, tarjetas, movimientos } = await armarCaso({ publicador });
+    const r = await caso.ejecutar(entrada);
+    expect(r.sellos).toBe(1);
+    expect((await tarjetas.buscarPorId("t1"))?.sellos).toBe(1);
+    expect(await movimientos.listarPorTarjeta("t1")).toHaveLength(1);
+    expect(publicador.entregados).toHaveLength(1);
+  }, 1000);
+
+  it("si un observador falla, el sello igual queda guardado y el error se registra", async () => {
+    const { caso, tarjetas, registro } = await armarCaso({ publicador: new PublicadorQueFalla() });
+    await expect(caso.ejecutar(entrada)).resolves.toMatchObject({ sellos: 1 });
+    await new Promise((resolver) => setTimeout(resolver, 0));
+    expect((await tarjetas.buscarPorId("t1"))?.sellos).toBe(1);
+    expect(registro.errores).toHaveLength(1);
+    expect(registro.errores[0]?.origen).toContain("SelloAgregado");
   });
 });

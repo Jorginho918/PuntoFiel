@@ -70,6 +70,7 @@ export async function montarApi(sobrescribir: Partial<CasosDeUso> = {}) {
       reloj,
       publicador,
       generador,
+      registro,
     }),
     canjear: new CanjearPremio({
       tarjetas,
