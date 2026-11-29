@@ -22,7 +22,6 @@ La API se duerme tras 15 minutos sin uso: la primera petición puede tardar de 3
 - [Definición del proyecto](docs/00-definicion.md)
 - [Antes y después (SOLID y patrones)](docs/01-antes-despues.md)
 - [Despliegue: Supabase + Render + Cloudflare Pages](docs/02-despliegue.md)
-- [Bitácora de uso de IA](docs/BITACORA_IA.md)
 - Diagramas (fuente Mermaid en `docs/diagramas/fuente/`, más SVG y PNG):
   - Arquitectura hexagonal: [PNG](docs/diagramas/01-hexagonal.png) · [SVG](docs/diagramas/01-hexagonal.svg)
   - Clases del dominio (State y Strategy): [PNG](docs/diagramas/02-clases-dominio.png) · [SVG](docs/diagramas/02-clases-dominio.svg)
