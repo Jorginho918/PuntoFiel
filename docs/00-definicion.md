@@ -1,7 +1,7 @@
 # 00 · Definición del proyecto PuntoFiel
 
 > **Versión:** 0.7 · **Fecha:** 2026-11-22 · **Estado:** Aprobado para empezar (día 6: panel del dueño leído de la base de datos y configuración de despliegue)
-> **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · Individual · TypeScript
+> **Curso:** IS294 Arquitectura Cliente Servidor (Proyecto Final 1) · TypeScript
 
 > **Resumen para el dueño**
 > PuntoFiel (nombre provisional) es un sistema de tarjetas de fidelización por sellos para un negocio pequeño: el cliente se inscribe, suma sellos al escanear un QR que cambia cada 30 segundos en la caja y canjea un premio al completar 10. La tarjeta se guarda en Google Wallet (Android) o como app web instalable (iPhone). El estilo arquitectónico principal es **hexagonal**, con SOLID y cuatro patrones GoF (Strategy, State, Observer, Factory Method) más Adapter. Es una versión recortada del producto real "Tarjetas de fidelización": un solo negocio, sin NFC obligatorio y sin aprobación de Google.

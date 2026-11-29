@@ -1,6 +1,6 @@
 # PuntoFiel — Proyecto Final 1, IS294 Arquitectura Cliente Servidor
 
-Sistema de fidelización por sellos para un solo negocio ("Angelo", heladería de helado de yogurt). Proyecto individual de Jorge. TypeScript.
+Sistema de fidelización por sellos para un solo negocio ("Angelo", heladería de helado de yogurt). Proyecto final de la materia Arquitectura Cliente Servidor. TypeScript.
 Definición completa: `docs/00-definicion.md` · Bitácora de IA: `docs/BITACORA_IA.md`
 
 Este proyecto es independiente de `Proyectos\Tarjetas de fidelización` (el producto real). No mezclar archivos.
