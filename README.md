@@ -26,6 +26,7 @@ La API se duerme tras 15 minutos sin uso: la primera petición puede tardar de 3
   - Arquitectura hexagonal: [PNG](docs/diagramas/01-hexagonal.png) · [SVG](docs/diagramas/01-hexagonal.svg)
   - Clases del dominio (State y Strategy): [PNG](docs/diagramas/02-clases-dominio.png) · [SVG](docs/diagramas/02-clases-dominio.svg)
   - Clases de la aplicación, puertos y adaptadores (Observer, Factory Method y Adapter): [PNG](docs/diagramas/03-clases-aplicacion.png) · [SVG](docs/diagramas/03-clases-aplicacion.svg)
+  - Código QR de la caja y reserva del sello: [PNG](docs/diagramas/04-clases-qr.png) · [SVG](docs/diagramas/04-clases-qr.svg)
 
 ## Cómo correrlo
 

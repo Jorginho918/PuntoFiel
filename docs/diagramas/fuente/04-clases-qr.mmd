@@ -1,0 +1,33 @@
+%% PuntoFiel · Diagrama de clases del CÓDIGO QR de la caja y la RESERVA del sello de un cliente nuevo
+%% Fiel al código de servidor/src (aplicacion, puertos/salida y adaptadores/lectores).
+%% «interface» = interfaz TypeScript. Un mismo adaptador (QRDinamicoFirmado) implementa los dos puertos.
+classDiagram
+    direction TB
+
+    class SellarTarjeta {
+        +ejecutar(entrada)
+    }
+    class ReservarCodigo {
+        +ejecutar(entrada)
+    }
+
+    class LectorCodigo {
+        <<interface>>
+        +verificar(codigo) LecturaCodigo
+        +consumir(lectura)
+    }
+    class ReservadorCodigo {
+        <<interface>>
+        +reservar(codigo) ComprobanteDeReserva
+    }
+    class QRDinamicoFirmado {
+        +generar() CodigoDeCaja
+        +verificar(codigo) LecturaCodigo
+        +consumir(lectura)
+        +reservar(codigo) ComprobanteDeReserva
+    }
+
+    SellarTarjeta ..> LectorCodigo : verifica y gasta el código
+    ReservarCodigo ..> ReservadorCodigo : aparta el sello
+    LectorCodigo <|.. QRDinamicoFirmado
+    ReservadorCodigo <|.. QRDinamicoFirmado

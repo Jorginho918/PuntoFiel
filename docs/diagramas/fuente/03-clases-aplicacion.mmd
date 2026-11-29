@@ -1,4 +1,5 @@
-%% PuntoFiel · Diagrama de clases de la APLICACIÓN y los PUERTOS (Observer, Factory Method y Adapter)
+%% PuntoFiel · Diagrama de clases de la APLICACIÓN, los PUERTOS y los ADAPTADORES (Observer, Factory Method y Adapter)
+%% El código QR y la reserva del sello están en 04-clases-qr.mmd.
 %% Fiel al código de servidor/src/aplicacion, servidor/src/puertos y servidor/src/adaptadores.
 %% «interface» = interfaz TypeScript; «abstract» = clase abstracta. Las clases de dominio están en 02-clases-dominio.mmd.
 classDiagram
@@ -14,10 +15,6 @@ classDiagram
     class CanjearPremio {
         +ejecutar(entrada)
     }
-    class ReservarCodigo {
-        +ejecutar(entrada)
-    }
-
     %% ---------- Dominio que usan (detalle en el otro diagrama) ----------
     class SelectorDeRegla
     class PoliticaAntitrampa
@@ -35,27 +32,11 @@ classDiagram
     class MemoriaRepositorioTarjetas
     class SupabaseRepositorioTarjetas
 
-    class LectorCodigo {
-        <<interface>>
-        +verificar(codigo) LecturaCodigo
-        +consumir(lectura)
-    }
-    class ReservadorCodigo {
-        <<interface>>
-        +reservar(codigo) ComprobanteDeReserva
-    }
-    class QRDinamicoFirmado {
-        +generar() CodigoDeCaja
-        +verificar(codigo) LecturaCodigo
-        +consumir(lectura)
-        +reservar(codigo) ComprobanteDeReserva
-    }
-
-    %% ---------- Observer ----------
     class PublicadorEventos {
         <<interface>>
         +publicar(evento)
     }
+    %% ---------- Observer ----------
     class PublicadorEnMemoria {
         +suscribir(clase, observador)
         +publicar(evento)
@@ -105,22 +86,18 @@ classDiagram
 
     %% Casos de uso -> lo que necesitan (siempre hacia interfaces)
     SellarTarjeta ..> RepositorioTarjetas
-    SellarTarjeta ..> LectorCodigo : verifica el QR
-    SellarTarjeta ..> PublicadorEventos : publica eventos
+    PublicadorEventos <.. SellarTarjeta : publica eventos
     SellarTarjeta ..> SelectorDeRegla
     SellarTarjeta ..> PoliticaAntitrampa
     InscribirCliente ..> RepositorioTarjetas
     InscribirCliente ..> SelectorDeFabrica
     CanjearPremio ..> RepositorioTarjetas
-    CanjearPremio ..> PublicadorEventos : publica eventos
+    PublicadorEventos <.. CanjearPremio : publica eventos
     CanjearPremio ..> Recompensa
-    ReservarCodigo ..> ReservadorCodigo
 
     %% Adaptadores que implementan los puertos
     RepositorioTarjetas <|.. MemoriaRepositorioTarjetas
     RepositorioTarjetas <|.. SupabaseRepositorioTarjetas
-    LectorCodigo <|.. QRDinamicoFirmado
-    ReservadorCodigo <|.. QRDinamicoFirmado
 
     %% Observer
     PublicadorEventos <|.. PublicadorEnMemoria
