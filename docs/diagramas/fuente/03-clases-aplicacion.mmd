@@ -1,0 +1,147 @@
+%% PuntoFiel · Diagrama de clases de la APLICACIÓN y los PUERTOS (Observer, Factory Method y Adapter)
+%% Fiel al código de servidor/src/aplicacion, servidor/src/puertos y servidor/src/adaptadores.
+%% «interface» = interfaz TypeScript; «abstract» = clase abstracta. Las clases de dominio están en 02-clases-dominio.mmd.
+classDiagram
+    direction TB
+
+    %% ---------- Casos de uso (el centro) ----------
+    class InscribirCliente {
+        +ejecutar(entrada)
+    }
+    class SellarTarjeta {
+        +ejecutar(entrada)
+    }
+    class CanjearPremio {
+        +ejecutar(entrada)
+    }
+    class ReservarCodigo {
+        +ejecutar(entrada)
+    }
+
+    %% ---------- Dominio que usan (detalle en el otro diagrama) ----------
+    class SelectorDeRegla
+    class PoliticaAntitrampa
+    class Recompensa {
+        <<abstract>>
+    }
+
+    %% ---------- Puertos de salida y sus adaptadores ----------
+    class RepositorioTarjetas {
+        <<interface>>
+        +guardar(tarjeta)
+        +buscarPorId(id) Tarjeta
+        +buscarPorToken(token) Tarjeta
+    }
+    class MemoriaRepositorioTarjetas
+    class SupabaseRepositorioTarjetas
+
+    class LectorCodigo {
+        <<interface>>
+        +verificar(codigo) LecturaCodigo
+        +consumir(lectura)
+    }
+    class ReservadorCodigo {
+        <<interface>>
+        +reservar(codigo) ComprobanteDeReserva
+    }
+    class QRDinamicoFirmado {
+        +generar() CodigoDeCaja
+        +verificar(codigo) LecturaCodigo
+        +consumir(lectura)
+        +reservar(codigo) ComprobanteDeReserva
+    }
+
+    %% ---------- Observer ----------
+    class PublicadorEventos {
+        <<interface>>
+        +publicar(evento)
+    }
+    class PublicadorEnMemoria {
+        +suscribir(clase, observador)
+        +publicar(evento)
+    }
+    class ObservadorDeEventos {
+        <<interface>>
+        +manejar(evento)
+    }
+    class ActualizadorTarjetaDigital {
+        +manejar(evento)
+    }
+
+    %% ---------- Factory Method ----------
+    class SelectorDeFabrica {
+        +fabricaPara(dispositivo) FabricaTarjetaDigital
+        +tarjetaDeTipo(tipo) TarjetaDigital
+    }
+    class FabricaTarjetaDigital {
+        <<abstract>>
+        +atiende(dispositivo) boolean
+        +crearTarjetaDigital() TarjetaDigital
+    }
+    class FabricaPWA
+    class FabricaGoogleWallet
+    class FabricaAppleWallet
+    class TarjetaDigital {
+        <<abstract>>
+        +tipo string
+        +emitir(tarjeta, cliente) EmisionTarjetaDigital
+        +actualizar(tarjeta)
+    }
+    class TarjetaPWA
+    class TarjetaGoogleWallet
+    class TarjetaAppleWallet
+
+    %% ---------- Adapter ----------
+    class GoogleWalletAdapter {
+        +emitir(tarjeta, cliente) string
+        +actualizar(tarjeta)
+    }
+    class ClienteGoogleWallet {
+        <<interface>>
+        +crearObjeto(objeto)
+        +actualizarObjeto(id, cambios)
+        +enlaceGuardar(objeto) string
+    }
+
+    %% Casos de uso -> lo que necesitan (siempre hacia interfaces)
+    SellarTarjeta ..> RepositorioTarjetas
+    SellarTarjeta ..> LectorCodigo : verifica el QR
+    SellarTarjeta ..> PublicadorEventos : publica eventos
+    SellarTarjeta ..> SelectorDeRegla
+    SellarTarjeta ..> PoliticaAntitrampa
+    InscribirCliente ..> RepositorioTarjetas
+    InscribirCliente ..> SelectorDeFabrica
+    CanjearPremio ..> RepositorioTarjetas
+    CanjearPremio ..> PublicadorEventos : publica eventos
+    CanjearPremio ..> Recompensa
+    ReservarCodigo ..> ReservadorCodigo
+
+    %% Adaptadores que implementan los puertos
+    RepositorioTarjetas <|.. MemoriaRepositorioTarjetas
+    RepositorioTarjetas <|.. SupabaseRepositorioTarjetas
+    LectorCodigo <|.. QRDinamicoFirmado
+    ReservadorCodigo <|.. QRDinamicoFirmado
+
+    %% Observer
+    PublicadorEventos <|.. PublicadorEnMemoria
+    PublicadorEnMemoria o-- ObservadorDeEventos : observadores (Observer)
+    ObservadorDeEventos <|.. ActualizadorTarjetaDigital
+    ActualizadorTarjetaDigital ..> SelectorDeFabrica
+    ActualizadorTarjetaDigital ..> RepositorioTarjetas
+
+    %% Factory Method
+    SelectorDeFabrica o-- FabricaTarjetaDigital : fabricas
+    FabricaTarjetaDigital <|-- FabricaPWA
+    FabricaTarjetaDigital <|-- FabricaGoogleWallet
+    FabricaTarjetaDigital <|-- FabricaAppleWallet
+    TarjetaDigital <|-- TarjetaPWA
+    TarjetaDigital <|-- TarjetaGoogleWallet
+    TarjetaDigital <|-- TarjetaAppleWallet
+    FabricaPWA ..> TarjetaPWA : crea (Factory Method)
+    FabricaGoogleWallet ..> TarjetaGoogleWallet : crea (Factory Method)
+    FabricaAppleWallet ..> TarjetaAppleWallet : crea (Factory Method)
+    FabricaTarjetaDigital ..> TarjetaDigital : crearTarjetaDigital()
+
+    %% Adapter
+    TarjetaGoogleWallet --> GoogleWalletAdapter : delega
+    GoogleWalletAdapter --> ClienteGoogleWallet : adapta la API de Google (Adapter)

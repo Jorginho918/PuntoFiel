@@ -44,7 +44,7 @@ Pedido verbal del profesor: arquitectura N capas, arquitectura hexagonal y defin
 
 El estilo principal es la **arquitectura hexagonal (puertos y adaptadores)**; N capas es solo la vista física de cómo se despliega.
 
-Diagrama: [`diagramas/fuente/01-hexagonal.mmd`](diagramas/fuente/01-hexagonal.mmd).
+Diagramas (fuente Mermaid + SVG + PNG, comprobados contra el código): [hexagonal](diagramas/01-hexagonal.png), [clases del dominio](diagramas/02-clases-dominio.png) y [clases de la aplicación y los patrones](diagramas/03-clases-aplicacion.png).
 
 **Por qué hexagonal**
 

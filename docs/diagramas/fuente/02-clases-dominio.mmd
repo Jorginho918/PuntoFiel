@@ -1,0 +1,136 @@
+%% PuntoFiel · Diagrama de clases del DOMINIO (patrones State y Strategy)
+%% Fiel al código de servidor/src/dominio. Las clases marcadas «abstract» son clases abstractas de TypeScript
+%% (no interfaces). Las flechas punteadas con triángulo hueco no se usan aquí: la herencia es la flecha con triángulo.
+classDiagram
+    direction TB
+
+    class Cliente {
+        +id string
+        +nombre string
+        +telefono string
+        +fechaAutorizacion Date
+        +fechaNacimiento string
+        +esCumpleanos(hoy) boolean
+    }
+
+    class Tarjeta {
+        +id string
+        +clienteId string
+        +token string
+        -sellos number
+        -estado EstadoTarjeta
+        +sellar(regla ReglaSellos)
+        +canjear()
+        +bloquear()
+        +desbloquear()
+    }
+
+    class EstadoTarjeta {
+        <<abstract>>
+        +nombre string
+        +nombreAnterior string
+        +sellar(sellos, regla) TransicionTarjeta
+        +canjear(sellos) TransicionTarjeta
+        +bloquear() EstadoTarjeta
+        +desbloquear() EstadoTarjeta
+    }
+    class TransicionTarjeta {
+        <<interface>>
+        +sellos number
+        +estado EstadoTarjeta
+    }
+    class EstadoActiva
+    class EstadoPremioDisponible
+    class EstadoBloqueada {
+        -anterior EstadoTarjeta
+    }
+
+    class ReglaSellos {
+        <<abstract>>
+        +cantidad() number
+        +aplicaA(contexto) boolean
+    }
+    class SelloNormal {
+        cantidad = 1
+    }
+    class DobleSello {
+        -diaSemana number
+        cantidad = 2
+    }
+    class SelloCumpleanos {
+        cantidad = 3
+    }
+    class ContextoSello {
+        <<interface>>
+        +momento MomentoLocal
+        +esCumpleanos boolean
+    }
+    class SelectorDeRegla {
+        -porDefecto ReglaSellos
+        -especiales ReglaSellos[]
+        +elegir(contexto) ReglaSellos
+    }
+
+    class Recompensa {
+        <<abstract>>
+        +descripcion() string
+    }
+    class ProductoGratis {
+        -producto string
+    }
+    class DescuentoPorcentaje {
+        -porcentaje number
+    }
+
+    class PoliticaAntitrampa {
+        -limites LimitesAntitrampa
+        +verificar(historial, ahora)
+    }
+    class LimitesAntitrampa {
+        <<interface>>
+        +minutosEntreSellos number
+        +maxSellosPorDia number
+        +horaApertura number
+        +horaCierre number
+    }
+    class MovimientoSello {
+        +id string
+        +tarjetaId string
+        +cantidad number
+        +fecha Date
+        +origen string
+    }
+    class Canje {
+        +id string
+        +tarjetaId string
+        +recompensa string
+        +fecha Date
+    }
+
+    %% Tarjeta y su cliente
+    Tarjeta --> Cliente : clienteId
+    MovimientoSello --> Tarjeta : tarjetaId
+    Canje --> Tarjeta : tarjetaId
+
+    %% Patrón State: la tarjeta delega en su estado
+    Tarjeta *-- EstadoTarjeta : estado (State)
+    EstadoTarjeta <|-- EstadoActiva
+    EstadoTarjeta <|-- EstadoPremioDisponible
+    EstadoTarjeta <|-- EstadoBloqueada
+    EstadoTarjeta ..> TransicionTarjeta : devuelve
+
+    %% Patrón Strategy: cuántos sellos suma una visita
+    Tarjeta ..> ReglaSellos : sellar(regla)
+    ReglaSellos <|-- SelloNormal
+    ReglaSellos <|-- DobleSello
+    ReglaSellos <|-- SelloCumpleanos
+    ReglaSellos ..> ContextoSello
+    SelectorDeRegla o-- ReglaSellos : porDefecto y especiales (Strategy)
+
+    %% Patrón Strategy: qué se entrega al canjear
+    Recompensa <|-- ProductoGratis
+    Recompensa <|-- DescuentoPorcentaje
+
+    %% Reglas antitrampa
+    PoliticaAntitrampa ..> LimitesAntitrampa
+    PoliticaAntitrampa ..> MovimientoSello : revisa el historial

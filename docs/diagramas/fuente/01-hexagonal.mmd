@@ -1,41 +1,42 @@
 %% PuntoFiel · Arquitectura hexagonal (puertos y adaptadores)
-%% Las flechas indican dependencia: todo apunta hacia el centro.
+%% Fiel al código de servidor/src. Las flechas indican dependencia: todo apunta hacia el centro.
+%% Solo aparece lo que existe hoy en el código (el push y el lector NFC no están implementados).
 flowchart LR
-    subgraph ENTRADA["Adaptadores de entrada (Express)"]
-        RC["Rutas del cliente"]
-        RJ["Rutas del cajero"]
-        RD["Rutas del dueño"]
+    subgraph ENTRADA["Entrada (Express)"]
+        RC["Rutas del cliente<br/>crear tarjeta · ver tarjeta<br/>reservar código · sellar"]
+        RJ["Rutas de la caja (clave de la caja)<br/>QR · canjes · panel y estadísticas"]
     end
 
     subgraph HEX["Hexágono"]
         direction TB
         subgraph APP["Aplicación (casos de uso)"]
-            UC["InscribirCliente · SellarTarjeta<br/>CanjearPremio · ConsultarTarjeta"]
+            UC["InscribirCliente · ConsultarTarjeta · ReservarCodigo<br/>SellarTarjeta · CanjearPremio · GenerarCodigoCaja<br/>ConsultarResumenPanel · ConsultarEstadisticasPanel · ListarClientesPanel"]
         end
         subgraph DOM["Dominio"]
             D1["Tarjeta + EstadoTarjeta (State)"]
-            D2["ReglaSellos (Strategy)"]
-            D3["Eventos de dominio (Observer)"]
-            D4["Cliente · Recompensa"]
+            D2["ReglaSellos + SelectorDeRegla (Strategy)"]
+            D3["Recompensa (Strategy) · PoliticaAntitrampa"]
+            D4["Cliente · MovimientoSello · Canje<br/>Eventos de dominio"]
         end
-        PUE["Puertos (interfaces)<br/>RepositorioTarjetas · LectorCodigo<br/>TarjetaDigital · PublicadorEventos · Reloj"]
+        PUE["Puertos (interfaces y clases abstractas)<br/>RepositorioTarjetas · LectorCodigo · ReservadorCodigo<br/>TarjetaDigital · FabricaTarjetaDigital<br/>PublicadorEventos · ObservadorDeEventos · Reloj"]
         APP --> DOM
         APP --> PUE
     end
 
-    subgraph SALIDA["Adaptadores de salida"]
+    subgraph SALIDA["Adaptadores de salida (implementan los puertos)"]
         SB["Supabase (Postgres)"]
+        ME["Memoria (pruebas y modo local)"]
         GW["Google Wallet (Adapter)"]
-        PU["Notificación push"]
-        QR["Lector QR dinámico"]
-        NF["Lector NFC (opcional)"]
+        FA["Fábricas de tarjeta digital<br/>PWA · Google Wallet · Apple Wallet (Factory Method)"]
+        QR["QR dinámico firmado"]
+        OB["Publicador en memoria (Observer)"]
     end
 
     RC --> APP
     RJ --> APP
-    RD --> APP
-    SB -.implementa.-> PUE
-    GW -.implementa.-> PUE
-    PU -.implementa.-> PUE
-    QR -.implementa.-> PUE
-    NF -.implementa.-> PUE
+    SB -.-> PUE
+    ME -.-> PUE
+    GW -.-> PUE
+    FA -.-> PUE
+    QR -.-> PUE
+    OB -.-> PUE
