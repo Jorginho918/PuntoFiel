@@ -16,3 +16,7 @@ docs/04-guion-defensa.md
 
 # El QR de clientes se guarda solo en el computador (se regenera con la dirección pública de la tarjeta).
 docs/qr-tarjeta-clientes.png
+
+# Material de apoyo local (no va a GitHub).
+docs/evidencia-diagrama/
+resultados_10rep.csv
