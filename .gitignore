@@ -11,5 +11,8 @@ coverage/
 # La bitácora de uso de IA es personal: se guarda solo en el computador, no en GitHub.
 docs/BITACORA_IA.md
 
+# El guion de la defensa son apuntes personales: se guarda solo en el computador, nunca en GitHub.
+docs/04-guion-defensa.md
+
 # El QR de clientes se guarda solo en el computador (se regenera con la dirección pública de la tarjeta).
 docs/qr-tarjeta-clientes.png
