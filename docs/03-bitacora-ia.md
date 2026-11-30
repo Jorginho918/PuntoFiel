@@ -48,11 +48,6 @@
 - **Mi corrección:** Se hicieron en paralelo las consultas de cliente e historial (8 → 5 consultas seguidas). Sin pagar Render por ahora.
 - **Por qué:** Primero se arregla lo que sí es del código (consultas en paralelo) antes de gastar dinero. El arranque en frío es del plan gratis de Render y no se arregla con código.
 
-### 8 · Diagramas que no coincidían con el código
-- **Qué pasó:** el diagrama de clases de un compañero tenía miembros que no existen (`metaSellos`, `cambiarEstado`) y mostraba interfaces donde el código tiene clases abstractas. La IA afirmó una vez que era igual al nuestro y estaba equivocada; lo revisé y lo corregí.
-- **Mi corrección:** Se rehicieron 4 diagramas con un script que comprueba que cada clase, tipo y método existe en `servidor/src`.
-- **Por qué:** El diagrama debe reflejar el código real (criterio 5 de la rúbrica). Un diagrama con miembros que no existen confunde en la defensa, por eso se verifica con un script contra `servidor/src`.
-
 ---
 
 ## Lo que NO está verificado
